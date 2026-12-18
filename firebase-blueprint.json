@@ -1,0 +1,354 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "User account profile, wallet summary, referral metadata, and preferences. Balance and role fields are admin-managed.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID" },
+        "displayCode": { "type": "string", "description": "Short public user ID (e.g. MG1042)" },
+        "displayName": { "type": "string" },
+        "email": { "type": "string" },
+        "mobileNumber": { "type": "string", "description": "Indian 10-digit mobile number" },
+        "referralCode": { "type": "string", "description": "6-character alphanumeric invite code" },
+        "referredByCode": { "type": "string" },
+        "referredByUid": { "type": "string" },
+        "preferredLanguage": { "type": "string", "enum": ["en", "hi", "bn"] },
+        "privacyAccepted": { "type": "boolean" },
+        "profileCompleted": { "type": "boolean" },
+        "dismissedAnnouncementId": { "type": "string" },
+        "suspended": { "type": "boolean" },
+        "balancePoints": { "type": "integer" },
+        "todayEarnings": { "type": "integer" },
+        "todayPromotion": { "type": "integer" },
+        "totalEarned": { "type": "integer" },
+        "totalCommission": { "type": "integer" },
+        "approvedTasksToday": { "type": "integer" },
+        "lastApprovedDate": { "type": "string" },
+        "streakDays": { "type": "integer" },
+        "lastCheckinDate": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
+      },
+      "required": ["userId", "displayCode", "referralCode", "preferredLanguage", "privacyAccepted", "profileCompleted", "suspended", "balancePoints", "todayEarnings", "todayPromotion", "totalEarned", "totalCommission", "approvedTasksToday", "streakDays", "createdAt", "updatedAt"]
+    },
+    "AdminRole": {
+      "title": "AdminRole",
+      "description": "Explicit server/owner-managed admin role marker keyed by Auth UID.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "role": { "type": "string", "enum": ["OWNER", "ADMIN"] },
+        "assignedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "role", "assignedAt"]
+    },
+    "TaskItem": {
+      "title": "TaskItem",
+      "description": "Daily earning task manually published and configured by admins.",
+      "type": "object",
+      "properties": {
+        "taskCode": { "type": "string" },
+        "title": { "type": "string" },
+        "category": { "type": "string", "enum": ["WEBSITE", "WHATSAPP", "PROMO"] },
+        "description": { "type": "string" },
+        "instructions": { "type": "string" },
+        "url": { "type": "string" },
+        "logoUrl": { "type": "string" },
+        "rewardPoints": { "type": "integer" },
+        "dailyLimit": { "type": "integer" },
+        "assignmentType": { "type": "string", "enum": ["ALL", "SPECIFIC"] },
+        "assignedUserId": { "type": "string" },
+        "startDate": { "type": "string" },
+        "expirationDate": { "type": "string" },
+        "active": { "type": "boolean" },
+        "createdBy": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["taskCode", "title", "category", "description", "url", "rewardPoints", "assignmentType", "active", "createdBy", "createdAt", "updatedAt"]
+    },
+    "TaskAssignment": {
+      "title": "TaskAssignment",
+      "description": "Explicit assignment linking a task to a specific user.",
+      "type": "object",
+      "properties": {
+        "taskId": { "type": "string" },
+        "userId": { "type": "string" },
+        "assignedBy": { "type": "string" },
+        "status": { "type": "string", "enum": ["ASSIGNED", "COMPLETED", "REVOKED"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["taskId", "userId", "assignedBy", "status", "createdAt"]
+    },
+    "TaskSubmission": {
+      "title": "TaskSubmission",
+      "description": "User proof submission keyed by {userId}_{taskId} to prevent duplicate rewards.",
+      "type": "object",
+      "properties": {
+        "transactionId": { "type": "string" },
+        "userId": { "type": "string" },
+        "userDisplayCode": { "type": "string" },
+        "taskId": { "type": "string" },
+        "taskCode": { "type": "string" },
+        "taskTitle": { "type": "string" },
+        "rewardPoints": { "type": "integer" },
+        "proofPreviewBase64": { "type": "string" },
+        "proofNote": { "type": "string" },
+        "status": { "type": "string", "enum": ["PENDING", "APPROVED", "REJECTED"] },
+        "rejectionReason": { "type": "string" },
+        "reviewedBy": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["transactionId", "userId", "taskId", "taskTitle", "rewardPoints", "status", "createdAt", "updatedAt"]
+    },
+    "PointTransaction": {
+      "title": "PointTransaction",
+      "description": "Immutable permanent ledger of all points credits and debits.",
+      "type": "object",
+      "properties": {
+        "transactionId": { "type": "string" },
+        "userId": { "type": "string" },
+        "taskId": { "type": "string" },
+        "taskTitle": { "type": "string" },
+        "type": { "type": "string", "enum": ["TASK_REWARD", "REFERRAL_COMMISSION", "CHECKIN_BONUS", "WITHDRAWAL_DEBIT", "WITHDRAWAL_REFUND", "COMMISSION_REVERSAL", "ADMIN_ADJUSTMENT"] },
+        "points": { "type": "integer" },
+        "status": { "type": "string", "enum": ["APPROVED", "PENDING", "REJECTED", "REVERSED"] },
+        "dateKey": { "type": "string" },
+        "note": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["transactionId", "userId", "type", "points", "status", "dateKey", "createdAt"]
+    },
+    "WithdrawalRequest": {
+      "title": "WithdrawalRequest",
+      "description": "Private withdrawal request containing bank details accessible only to owner and admins.",
+      "type": "object",
+      "properties": {
+        "withdrawalId": { "type": "string" },
+        "userId": { "type": "string" },
+        "userDisplayCode": { "type": "string" },
+        "method": { "type": "string" },
+        "country": { "type": "string" },
+        "bankName": { "type": "string" },
+        "accountHolderName": { "type": "string" },
+        "accountNumber": { "type": "string" },
+        "phoneNumber": { "type": "string" },
+        "ifscCode": { "type": "string" },
+        "requestedPoints": { "type": "integer" },
+        "feePoints": { "type": "integer" },
+        "payablePoints": { "type": "integer" },
+        "inrAmount": { "type": "number" },
+        "status": { "type": "string", "enum": ["PENDING", "APPROVED", "REJECTED", "PAID"] },
+        "adminRemarks": { "type": "string" },
+        "paymentReference": { "type": "string" },
+        "dateKey": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["withdrawalId", "userId", "method", "country", "bankName", "accountHolderName", "accountNumber", "phoneNumber", "ifscCode", "requestedPoints", "feePoints", "payablePoints", "inrAmount", "status", "dateKey", "createdAt", "updatedAt"]
+    },
+    "PublicWithdrawal": {
+      "title": "PublicWithdrawal",
+      "description": "Masked genuine paid withdrawal record shown on dashboard ticker with no PII.",
+      "type": "object",
+      "properties": {
+        "maskedUser": { "type": "string" },
+        "inrAmount": { "type": "number" },
+        "dateLabel": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["maskedUser", "inrAmount", "dateLabel", "createdAt"]
+    },
+    "ReferralRecord": {
+      "title": "ReferralRecord",
+      "description": "Single-level direct referral relationship.",
+      "type": "object",
+      "properties": {
+        "referrerId": { "type": "string" },
+        "referrerCode": { "type": "string" },
+        "referredUserId": { "type": "string" },
+        "referredDisplayCode": { "type": "string" },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["referrerId", "referrerCode", "referredUserId", "active", "createdAt"]
+    },
+    "ReferralCommission": {
+      "title": "ReferralCommission",
+      "description": "Commission earned from a direct referral approved task.",
+      "type": "object",
+      "properties": {
+        "commissionId": { "type": "string" },
+        "referrerId": { "type": "string" },
+        "referredUserId": { "type": "string" },
+        "sourceTransactionId": { "type": "string" },
+        "sourcePoints": { "type": "integer" },
+        "commissionPoints": { "type": "integer" },
+        "commissionPercent": { "type": "integer" },
+        "status": { "type": "string", "enum": ["CREDITED", "REVERSED"] },
+        "dateKey": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["commissionId", "referrerId", "referredUserId", "sourceTransactionId", "sourcePoints", "commissionPoints", "commissionPercent", "status", "dateKey", "createdAt"]
+    },
+    "DailyCheckin": {
+      "title": "DailyCheckin",
+      "description": "Daily check-in reward claim keyed by {userId}_{dateKey}.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "dateKey": { "type": "string" },
+        "dayNumber": { "type": "integer" },
+        "approvedTasksCount": { "type": "integer" },
+        "rewardPoints": { "type": "integer" },
+        "status": { "type": "string", "enum": ["CLAIMED"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "dateKey", "dayNumber", "approvedTasksCount", "rewardPoints", "status", "createdAt"]
+    },
+    "PromotionItem": {
+      "title": "PromotionItem",
+      "description": "Published promotional campaigns and rules.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "badge": { "type": "string" },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "description", "active", "createdAt"]
+    },
+    "BannerItem": {
+      "title": "BannerItem",
+      "description": "Homepage and promotional banner configuration.",
+      "type": "object",
+      "properties": {
+        "placement": { "type": "string", "enum": ["HOME", "REFERRAL", "POPUP"] },
+        "title": { "type": "string" },
+        "subtitle": { "type": "string" },
+        "imageUrl": { "type": "string" },
+        "active": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["placement", "title", "subtitle", "active", "updatedAt"]
+    },
+    "AnnouncementItem": {
+      "title": "AnnouncementItem",
+      "description": "First-login popup and platform announcement.",
+      "type": "object",
+      "properties": {
+        "heading": { "type": "string" },
+        "description": { "type": "string" },
+        "note": { "type": "string" },
+        "imageUrl": { "type": "string" },
+        "active": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["heading", "description", "active", "updatedAt"]
+    },
+    "SupportTicket": {
+      "title": "SupportTicket",
+      "description": "User customer support inquiry ticket.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "userDisplayCode": { "type": "string" },
+        "subject": { "type": "string" },
+        "message": { "type": "string" },
+        "status": { "type": "string", "enum": ["OPEN", "REPLIED", "CLOSED"] },
+        "adminReply": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "subject", "message", "status", "createdAt", "updatedAt"]
+    },
+    "AppSettings": {
+      "title": "AppSettings",
+      "description": "Global platform settings configured by admin.",
+      "type": "object",
+      "properties": {
+        "pointsPerRupee": { "type": "integer" },
+        "minWithdrawalPoints": { "type": "integer" },
+        "withdrawalFeePoints": { "type": "integer" },
+        "dailyTaskLimit": { "type": "integer" },
+        "dailyCheckinTarget": { "type": "integer" },
+        "checkinDay1Reward": { "type": "integer" },
+        "checkinDay3Reward": { "type": "integer" },
+        "checkinDefaultReward": { "type": "integer" },
+        "defaultTaskReward": { "type": "integer" },
+        "referralEnabled": { "type": "boolean" },
+        "referralCommissionPercent": { "type": "integer" },
+        "maxDailyReferralCommission": { "type": "integer" },
+        "telegramChannelUrl": { "type": "string" },
+        "communityGroupUrl": { "type": "string" },
+        "customerServiceUrl": { "type": "string" },
+        "maintenanceMode": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["pointsPerRupee", "minWithdrawalPoints", "withdrawalFeePoints", "dailyTaskLimit", "dailyCheckinTarget", "checkinDay1Reward", "checkinDay3Reward", "checkinDefaultReward", "defaultTaskReward", "referralEnabled", "referralCommissionPercent", "maxDailyReferralCommission", "telegramChannelUrl", "communityGroupUrl", "customerServiceUrl", "maintenanceMode", "updatedAt"]
+    },
+    "AdminAuditLog": {
+      "title": "AdminAuditLog",
+      "description": "Immutable admin action audit trail.",
+      "type": "object",
+      "properties": {
+        "adminUid": { "type": "string" },
+        "adminEmail": { "type": "string" },
+        "action": { "type": "string" },
+        "targetId": { "type": "string" },
+        "summary": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["adminUid", "action", "targetId", "summary", "createdAt"]
+    },
+    "GameScore": {
+      "title": "GameScore",
+      "description": "Free skill-based mini game score record for daily leaderboard.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "playerLabel": { "type": "string" },
+        "score": { "type": "integer" },
+        "durationSec": { "type": "integer" },
+        "dateKey": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "playerLabel", "score", "durationSec", "dateKey", "createdAt"]
+    },
+    "ReferralCode": {
+      "title": "ReferralCode",
+      "description": "PII-free mapping from 6-character referral code to referrer UID.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "displayCode": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "displayCode", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": { "schema": { "$ref": "#/entities/UserProfile" }, "description": "User profiles and balances" },
+    "/adminRoles/{roleId}": { "schema": { "$ref": "#/entities/AdminRole" }, "description": "Admin role grants" },
+    "/tasks/{taskId}": { "schema": { "$ref": "#/entities/TaskItem" }, "description": "Daily tasks catalog" },
+    "/taskAssignments/{assignmentId}": { "schema": { "$ref": "#/entities/TaskAssignment" }, "description": "Targeted task assignments" },
+    "/taskSubmissions/{submissionId}": { "schema": { "$ref": "#/entities/TaskSubmission" }, "description": "Task proof submissions" },
+    "/pointTransactions/{txId}": { "schema": { "$ref": "#/entities/PointTransaction" }, "description": "Permanent points ledger" },
+    "/withdrawals/{withdrawalId}": { "schema": { "$ref": "#/entities/WithdrawalRequest" }, "description": "Private withdrawal orders" },
+    "/publicWithdrawals/{itemId}": { "schema": { "$ref": "#/entities/PublicWithdrawal" }, "description": "Masked paid withdrawal ticker" },
+    "/referrals/{referralId}": { "schema": { "$ref": "#/entities/ReferralRecord" }, "description": "Single-level referral relationships" },
+    "/referralCommissions/{commissionId}": { "schema": { "$ref": "#/entities/ReferralCommission" }, "description": "Approved referral commission records" },
+    "/dailyCheckins/{checkinId}": { "schema": { "$ref": "#/entities/DailyCheckin" }, "description": "Daily sign-in claims" },
+    "/promotions/{promoId}": { "schema": { "$ref": "#/entities/PromotionItem" }, "description": "Promotional items" },
+    "/banners/{bannerId}": { "schema": { "$ref": "#/entities/BannerItem" }, "description": "Managed app banners" },
+    "/announcements/{announcementId}": { "schema": { "$ref": "#/entities/AnnouncementItem" }, "description": "Popup announcements" },
+    "/supportTickets/{ticketId}": { "schema": { "$ref": "#/entities/SupportTicket" }, "description": "Customer support tickets" },
+    "/appSettings/{settingId}": { "schema": { "$ref": "#/entities/AppSettings" }, "description": "Global platform configuration" },
+    "/adminAuditLogs/{logId}": { "schema": { "$ref": "#/entities/AdminAuditLog" }, "description": "Immutable admin audit trail" },
+    "/gameScores/{scoreId}": { "schema": { "$ref": "#/entities/GameScore" }, "description": "Skill-based mini game leaderboard scores" },
+    "/referralCodes/{code}": { "schema": { "$ref": "#/entities/ReferralCode" }, "description": "PII-free 6-character referral code lookup" }
+  }
+}

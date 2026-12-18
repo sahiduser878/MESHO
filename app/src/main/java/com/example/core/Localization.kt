@@ -1,0 +1,170 @@
+package com.example.core
+
+import androidx.compose.runtime.compositionLocalOf
+
+enum class AppLanguage(val code: String, val nativeLabel: String, val englishLabel: String) {
+    EN("en", "English", "English"),
+    HI("hi", "हिन्दी", "Hindi"),
+    BN("bn", "বাংলা", "Bengali");
+
+    companion object {
+        fun fromCode(code: String?): AppLanguage =
+            entries.firstOrNull { it.code == code } ?: EN
+    }
+}
+
+data class MesgoStrings(
+    val appName: String,
+    val navHome: String,
+    val navTasks: String,
+    val navInvite: String,
+    val navGame: String,
+    val navAccount: String,
+    val accountBalance: String,
+    val todaysEarnings: String,
+    val todaysPromotion: String,
+    val taskList: String,
+    val activityList: String,
+    val inviteFriends: String,
+    val signCalendar: String,
+    val miniGame: String,
+    val customerSupport: String,
+    val withdraw: String,
+    val incomeDetails: String,
+    val withdrawalOrders: String,
+    val accountSecurity: String,
+    val languageSetting: String,
+    val logout: String,
+    val logoutConfirmTitle: String,
+    val logoutConfirmBody: String,
+    val cancel: String,
+    val startTask: String,
+    val uploadProof: String,
+    val claimReward: String,
+    val adminPanel: String,
+    val recentWithdrawals: String,
+    val dailyTargetTitle: String,
+    val copyCode: String,
+    val copiedMsg: String,
+    val saveChanges: String,
+    val noWithdrawalsYet: String
+)
+
+private val EnglishStrings = MesgoStrings(
+    appName = "MESGO TASK",
+    navHome = "Home",
+    navTasks = "Tasks",
+    navInvite = "Invite",
+    navGame = "Game",
+    navAccount = "Account",
+    accountBalance = "Account Balance",
+    todaysEarnings = "Today's Earnings",
+    todaysPromotion = "Today's Promotion",
+    taskList = "Task List",
+    activityList = "Activity List",
+    inviteFriends = "Invite Friends",
+    signCalendar = "Sign Calendar",
+    miniGame = "Mini Game",
+    customerSupport = "Support",
+    withdraw = "Withdraw",
+    incomeDetails = "Income Details",
+    withdrawalOrders = "Withdrawal Orders",
+    accountSecurity = "Account Security",
+    languageSetting = "Language Setting",
+    logout = "Logout",
+    logoutConfirmTitle = "Logout",
+    logoutConfirmBody = "Are you sure you want to logout?",
+    cancel = "Cancel",
+    startTask = "Start Task",
+    uploadProof = "Upload Proof",
+    claimReward = "Claim Reward",
+    adminPanel = "Admin Panel",
+    recentWithdrawals = "Live Withdrawal Board",
+    dailyTargetTitle = "Daily Check-In Target",
+    copyCode = "Copy Code",
+    copiedMsg = "Copied to clipboard",
+    saveChanges = "Save Changes",
+    noWithdrawalsYet = "No completed withdrawals recorded yet."
+)
+
+private val HindiStrings = MesgoStrings(
+    appName = "MESGO TASK",
+    navHome = "होम",
+    navTasks = "टास्क",
+    navInvite = "इनवाइट",
+    navGame = "गेम",
+    navAccount = "अकाउंट",
+    accountBalance = "अकाउंट बैलेंस",
+    todaysEarnings = "आज की कमाई",
+    todaysPromotion = "आज का प्रमोशन",
+    taskList = "टास्क लिस्ट",
+    activityList = "एक्टिविटी",
+    inviteFriends = "दोस्त बुलाएं",
+    signCalendar = "साइन कैलेंडर",
+    miniGame = "मिनी गेम",
+    customerSupport = "सपोर्ट",
+    withdraw = "निकासी करें",
+    incomeDetails = "आय विवरण",
+    withdrawalOrders = "निकासी ऑर्डर",
+    accountSecurity = "खाता सुरक्षा",
+    languageSetting = "भाषा सेटिंग",
+    logout = "लॉग आउट",
+    logoutConfirmTitle = "लॉग आउट",
+    logoutConfirmBody = "क्या आप वाकई लॉग आउट करना चाहते हैं?",
+    cancel = "रद्द करें",
+    startTask = "टास्क शुरू करें",
+    uploadProof = "प्रूफ अपलोड करें",
+    claimReward = "इनाम लें",
+    adminPanel = "एडमिन पैनल",
+    recentWithdrawals = "लाइव निकासी बोर्ड",
+    dailyTargetTitle = "दैनिक चेक-इन लक्ष्य",
+    copyCode = "कोड कॉपी करें",
+    copiedMsg = "कॉपी किया गया",
+    saveChanges = "बदलाव सेव करें",
+    noWithdrawalsYet = "अभी तक कोई पूर्ण निकासी दर्ज नहीं हुई है।"
+)
+
+private val BengaliStrings = MesgoStrings(
+    appName = "MESGO TASK",
+    navHome = "হোম",
+    navTasks = "টাস্ক",
+    navInvite = "ইনভাইট",
+    navGame = "গেম",
+    navAccount = "অ্যাকাউন্ট",
+    accountBalance = "অ্যাকাউন্ট ব্যালেন্স",
+    todaysEarnings = "আজকের আয়",
+    todaysPromotion = "আজকের প্রমোশন",
+    taskList = "টাস্ক লিস্ট",
+    activityList = "অ্যাক্টিভিটি",
+    inviteFriends = "বন্ধু ডাকুন",
+    signCalendar = "সাইন ক্যালেন্ডার",
+    miniGame = "মিনি গেম",
+    customerSupport = "সাপোর্ট",
+    withdraw = "টাকা তুলুন",
+    incomeDetails = "আয়ের বিবরণ",
+    withdrawalOrders = "উইথড্র অর্ডার",
+    accountSecurity = "নিরাপত্তা",
+    languageSetting = "ভাষা সেটিংস",
+    logout = "লগ আউট",
+    logoutConfirmTitle = "লগ আউট",
+    logoutConfirmBody = "আপনি কি নিশ্চিত যে আপনি লগ আউট করতে চান?",
+    cancel = "বাতিল",
+    startTask = "টাস্ক শুরু করুন",
+    uploadProof = "প্রুফ আপলোড করুন",
+    claimReward = "পুরস্কার নিন",
+    adminPanel = "অ্যাডমিন প্যানেল",
+    recentWithdrawals = "লাইভ উইথড্র বোর্ড",
+    dailyTargetTitle = "দৈনিক চেক-ইন লক্ষ্য",
+    copyCode = "কোড কপি করুন",
+    copiedMsg = "কপি করা হয়েছে",
+    saveChanges = "পরিবর্তন সেভ করুন",
+    noWithdrawalsYet = "এখনও কোনো সম্পূর্ণ উইথড্র রেকর্ড নেই।"
+)
+
+fun stringsFor(language: AppLanguage): MesgoStrings = when (language) {
+    AppLanguage.EN -> EnglishStrings
+    AppLanguage.HI -> HindiStrings
+    AppLanguage.BN -> BengaliStrings
+}
+
+val LocalMesgoStrings = compositionLocalOf { EnglishStrings }

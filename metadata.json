@@ -1,0 +1,6 @@
+{
+  "name": "Mesgo Task",
+  "description": "Task and rewards platform with daily tasks, proof verification, referrals, sign-in calendar, mini game, withdrawals, multilingual support, and role-based admin panel.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

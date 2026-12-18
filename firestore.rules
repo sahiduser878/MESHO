@@ -1,0 +1,499 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Shared Security Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        ('email_verified' in request.auth.token &&
+          request.auth.token.email_verified == true &&
+          'email' in request.auth.token &&
+          request.auth.token.email == 'sahid50534@gmail.com') ||
+        exists(/databases/$(database)/documents/adminRoles/$(request.auth.uid))
+      );
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    function isOptString(data, field, maxLen) {
+      return !(field in data) || data[field] == null || (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    // --- Entity Validation Helpers ---
+
+    function isValidUser(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+        data.displayCode is string && data.displayCode.size() >= 3 && data.displayCode.size() <= 24 &&
+        data.referralCode is string && data.referralCode.size() == 6 &&
+        data.preferredLanguage in ['en', 'hi', 'bn'] &&
+        data.privacyAccepted is bool &&
+        data.profileCompleted is bool &&
+        data.suspended is bool &&
+        data.balancePoints is int && data.balancePoints >= 0 &&
+        data.todayEarnings is int && data.todayEarnings >= 0 &&
+        data.todayPromotion is int && data.todayPromotion >= 0 &&
+        data.totalEarned is int && data.totalEarned >= 0 &&
+        data.totalCommission is int && data.totalCommission >= 0 &&
+        data.approvedTasksToday is int && data.approvedTasksToday >= 0 && data.approvedTasksToday <= 500 &&
+        data.streakDays is int && data.streakDays >= 0 &&
+        isOptString(data, 'displayName', 80) &&
+        isOptString(data, 'email', 160) &&
+        isOptString(data, 'mobileNumber', 20) &&
+        isOptString(data, 'referredByCode', 12) &&
+        isOptString(data, 'referredByUid', 128) &&
+        isOptString(data, 'dismissedAnnouncementId', 128) &&
+        isOptString(data, 'lastApprovedDate', 20) &&
+        isOptString(data, 'lastCheckinDate', 20) &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidAdminRole(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+        data.role in ['OWNER', 'ADMIN'] &&
+        isValidTimestamp(data.assignedAt);
+    }
+
+    function isValidTask(data) {
+      return data.taskCode is string && data.taskCode.size() >= 2 && data.taskCode.size() <= 32 &&
+        data.title is string && data.title.size() >= 2 && data.title.size() <= 120 &&
+        data.category in ['WEBSITE', 'WHATSAPP', 'PROMO'] &&
+        data.description is string && data.description.size() >= 1 && data.description.size() <= 1000 &&
+        data.url is string && data.url.size() >= 4 && data.url.size() <= 500 &&
+        data.rewardPoints is int && data.rewardPoints >= 0 && data.rewardPoints <= 50000 &&
+        data.assignmentType in ['ALL', 'SPECIFIC'] &&
+        data.active is bool &&
+        data.createdBy is string && data.createdBy.size() <= 128 &&
+        (!('dailyLimit' in data) || (data.dailyLimit is int && data.dailyLimit >= 1 && data.dailyLimit <= 1000)) &&
+        isOptString(data, 'instructions', 1500) &&
+        isOptString(data, 'logoUrl', 500) &&
+        isOptString(data, 'assignedUserId', 128) &&
+        isOptString(data, 'startDate', 32) &&
+        isOptString(data, 'expirationDate', 32) &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidTaskAssignment(data) {
+      return data.taskId is string && data.taskId.size() >= 1 && data.taskId.size() <= 128 &&
+        data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+        data.assignedBy is string && data.assignedBy.size() >= 1 && data.assignedBy.size() <= 128 &&
+        data.status in ['ASSIGNED', 'COMPLETED', 'REVOKED'] &&
+        isValidTimestamp(data.createdAt);
+    }
+
+    function isValidSubmission(data) {
+      return data.transactionId is string && data.transactionId.size() >= 4 && data.transactionId.size() <= 64 &&
+        data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+        data.taskId is string && data.taskId.size() >= 1 && data.taskId.size() <= 128 &&
+        data.taskTitle is string && data.taskTitle.size() >= 1 && data.taskTitle.size() <= 120 &&
+        data.rewardPoints is int && data.rewardPoints >= 0 && data.rewardPoints <= 50000 &&
+        data.status in ['PENDING', 'APPROVED', 'REJECTED'] &&
+        isOptString(data, 'userDisplayCode', 24) &&
+        isOptString(data, 'taskCode', 32) &&
+        isOptString(data, 'proofPreviewBase64', 180000) &&
+        isOptString(data, 'proofNote', 300) &&
+        isOptString(data, 'rejectionReason', 300) &&
+        isOptString(data, 'reviewedBy', 128) &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidPointTransaction(data) {
+      return data.transactionId is string && data.transactionId.size() >= 4 && data.transactionId.size() <= 64 &&
+        data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+        data.type in ['TASK_REWARD', 'REFERRAL_COMMISSION', 'CHECKIN_BONUS', 'WITHDRAWAL_DEBIT', 'WITHDRAWAL_REFUND', 'COMMISSION_REVERSAL', 'ADMIN_ADJUSTMENT'] &&
+        data.points is int && data.points >= -10000000 && data.points <= 10000000 &&
+        data.status in ['APPROVED', 'PENDING', 'REJECTED', 'REVERSED'] &&
+        data.dateKey is string && data.dateKey.size() >= 8 && data.dateKey.size() <= 16 &&
+        isOptString(data, 'taskId', 128) &&
+        isOptString(data, 'taskTitle', 120) &&
+        isOptString(data, 'note', 300) &&
+        isValidTimestamp(data.createdAt);
+    }
+
+    function isValidWithdrawal(data) {
+      return data.withdrawalId is string && data.withdrawalId.size() >= 4 && data.withdrawalId.size() <= 64 &&
+        data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+        data.method is string && data.method.size() >= 2 && data.method.size() <= 40 &&
+        data.country is string && data.country.size() >= 2 && data.country.size() <= 40 &&
+        data.bankName is string && data.bankName.size() >= 2 && data.bankName.size() <= 100 &&
+        data.accountHolderName is string && data.accountHolderName.size() >= 2 && data.accountHolderName.size() <= 100 &&
+        data.accountNumber is string && data.accountNumber.size() >= 6 && data.accountNumber.size() <= 30 &&
+        data.phoneNumber is string && data.phoneNumber.size() >= 8 && data.phoneNumber.size() <= 20 &&
+        data.ifscCode is string && data.ifscCode.size() >= 4 && data.ifscCode.size() <= 20 &&
+        data.requestedPoints is int && data.requestedPoints >= 12000 && data.requestedPoints <= 10000000 &&
+        data.feePoints is int && data.feePoints >= 0 && data.feePoints <= 10000 &&
+        data.payablePoints is int && data.payablePoints >= 0 && data.payablePoints <= data.requestedPoints &&
+        data.inrAmount is number && data.inrAmount > 0 &&
+        data.status in ['PENDING', 'APPROVED', 'REJECTED', 'PAID'] &&
+        data.dateKey is string && data.dateKey.size() >= 8 && data.dateKey.size() <= 16 &&
+        isOptString(data, 'userDisplayCode', 24) &&
+        isOptString(data, 'adminRemarks', 300) &&
+        isOptString(data, 'paymentReference', 100) &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidPublicWithdrawal(data) {
+      return data.maskedUser is string && data.maskedUser.size() >= 3 && data.maskedUser.size() <= 30 &&
+        data.inrAmount is number && data.inrAmount > 0 &&
+        data.dateLabel is string && data.dateLabel.size() >= 6 && data.dateLabel.size() <= 20 &&
+        isValidTimestamp(data.createdAt);
+    }
+
+    function isValidReferral(data) {
+      return data.referrerId is string && data.referrerId.size() >= 1 && data.referrerId.size() <= 128 &&
+        data.referrerCode is string && data.referrerCode.size() == 6 &&
+        data.referredUserId is string && data.referredUserId.size() >= 1 && data.referredUserId.size() <= 128 &&
+        data.referrerId != data.referredUserId &&
+        data.active is bool &&
+        isOptString(data, 'referredDisplayCode', 24) &&
+        isValidTimestamp(data.createdAt);
+    }
+
+    function isValidReferralCommission(data) {
+      return data.commissionId is string && data.commissionId.size() >= 4 && data.commissionId.size() <= 64 &&
+        data.referrerId is string && data.referrerId.size() >= 1 && data.referrerId.size() <= 128 &&
+        data.referredUserId is string && data.referredUserId.size() >= 1 && data.referredUserId.size() <= 128 &&
+        data.sourceTransactionId is string && data.sourceTransactionId.size() >= 4 && data.sourceTransactionId.size() <= 64 &&
+        data.sourcePoints is int && data.sourcePoints > 0 &&
+        data.commissionPoints is int && data.commissionPoints >= 0 &&
+        data.commissionPercent is int && data.commissionPercent >= 0 && data.commissionPercent <= 100 &&
+        data.status in ['CREDITED', 'REVERSED'] &&
+        data.dateKey is string && data.dateKey.size() >= 8 && data.dateKey.size() <= 16 &&
+        isValidTimestamp(data.createdAt);
+    }
+
+    function isValidDailyCheckin(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+        data.dateKey is string && data.dateKey.size() >= 8 && data.dateKey.size() <= 16 &&
+        data.dayNumber is int && data.dayNumber >= 1 && data.dayNumber <= 365 &&
+        data.approvedTasksCount is int && data.approvedTasksCount >= 0 &&
+        data.rewardPoints is int && data.rewardPoints >= 0 && data.rewardPoints <= 5000 &&
+        data.status == 'CLAIMED' &&
+        isValidTimestamp(data.createdAt);
+    }
+
+    function isValidPromotion(data) {
+      return data.title is string && data.title.size() >= 2 && data.title.size() <= 120 &&
+        data.description is string && data.description.size() >= 2 && data.description.size() <= 600 &&
+        data.active is bool &&
+        isOptString(data, 'badge', 40) &&
+        isValidTimestamp(data.createdAt);
+    }
+
+    function isValidBanner(data) {
+      return data.placement in ['HOME', 'REFERRAL', 'POPUP'] &&
+        data.title is string && data.title.size() >= 2 && data.title.size() <= 120 &&
+        data.subtitle is string && data.subtitle.size() <= 300 &&
+        data.active is bool &&
+        isOptString(data, 'imageUrl', 500) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidAnnouncement(data) {
+      return data.heading is string && data.heading.size() >= 2 && data.heading.size() <= 120 &&
+        data.description is string && data.description.size() >= 2 && data.description.size() <= 600 &&
+        data.active is bool &&
+        isOptString(data, 'note', 300) &&
+        isOptString(data, 'imageUrl', 500) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidTicket(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+        data.subject is string && data.subject.size() >= 2 && data.subject.size() <= 120 &&
+        data.message is string && data.message.size() >= 2 && data.message.size() <= 1000 &&
+        data.status in ['OPEN', 'REPLIED', 'CLOSED'] &&
+        isOptString(data, 'userDisplayCode', 24) &&
+        isOptString(data, 'adminReply', 1000) &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidAppSettings(data) {
+      return data.pointsPerRupee is int && data.pointsPerRupee >= 1 && data.pointsPerRupee <= 10000 &&
+        data.minWithdrawalPoints is int && data.minWithdrawalPoints >= 60 &&
+        data.withdrawalFeePoints is int && data.withdrawalFeePoints >= 0 &&
+        data.dailyTaskLimit is int && data.dailyTaskLimit >= 1 && data.dailyTaskLimit <= 500 &&
+        data.dailyCheckinTarget is int && data.dailyCheckinTarget >= 1 && data.dailyCheckinTarget <= 200 &&
+        data.checkinDay1Reward is int && data.checkinDay1Reward >= 0 &&
+        data.checkinDay3Reward is int && data.checkinDay3Reward >= 0 &&
+        data.checkinDefaultReward is int && data.checkinDefaultReward >= 0 &&
+        data.defaultTaskReward is int && data.defaultTaskReward >= 0 &&
+        data.referralEnabled is bool &&
+        data.referralCommissionPercent is int && data.referralCommissionPercent >= 0 && data.referralCommissionPercent <= 50 &&
+        data.maxDailyReferralCommission is int && data.maxDailyReferralCommission >= 0 &&
+        data.telegramChannelUrl is string && data.telegramChannelUrl.size() <= 500 &&
+        data.communityGroupUrl is string && data.communityGroupUrl.size() <= 500 &&
+        data.customerServiceUrl is string && data.customerServiceUrl.size() <= 500 &&
+        data.maintenanceMode is bool &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidAuditLog(data) {
+      return data.adminUid is string && data.adminUid.size() >= 1 && data.adminUid.size() <= 128 &&
+        data.action is string && data.action.size() >= 2 && data.action.size() <= 80 &&
+        data.targetId is string && data.targetId.size() >= 1 && data.targetId.size() <= 128 &&
+        data.summary is string && data.summary.size() >= 2 && data.summary.size() <= 400 &&
+        isOptString(data, 'adminEmail', 160) &&
+        isValidTimestamp(data.createdAt);
+    }
+
+    function isValidGameScore(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+        data.playerLabel is string && data.playerLabel.size() >= 2 && data.playerLabel.size() <= 30 &&
+        data.score is int && data.score >= 0 && data.score <= 50000 &&
+        data.durationSec is int && data.durationSec >= 1 && data.durationSec <= 600 &&
+        data.dateKey is string && data.dateKey.size() >= 8 && data.dateKey.size() <= 16 &&
+        isValidTimestamp(data.createdAt);
+    }
+
+    // --- Collection Rules ---
+
+    // 1. users (strict PII isolation; balances immutable by non-admins)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(userId) && isOwner(userId) &&
+        incoming().userId == request.auth.uid &&
+        incoming().balancePoints == 0 &&
+        incoming().todayEarnings == 0 &&
+        incoming().todayPromotion == 0 &&
+        incoming().totalEarned == 0 &&
+        incoming().totalCommission == 0 &&
+        incoming().approvedTasksToday == 0 &&
+        incoming().streakDays == 0 &&
+        incoming().suspended == false &&
+        incoming().keys().hasAll(['userId', 'displayCode', 'referralCode', 'preferredLanguage', 'privacyAccepted', 'profileCompleted', 'suspended', 'balancePoints', 'todayEarnings', 'todayPromotion', 'totalEarned', 'totalCommission', 'approvedTasksToday', 'streakDays', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['userId', 'displayCode', 'displayName', 'email', 'mobileNumber', 'referralCode', 'referredByCode', 'referredByUid', 'preferredLanguage', 'privacyAccepted', 'profileCompleted', 'dismissedAnnouncementId', 'suspended', 'balancePoints', 'todayEarnings', 'todayPromotion', 'totalEarned', 'totalCommission', 'approvedTasksToday', 'lastApprovedDate', 'streakDays', 'lastCheckinDate', 'createdAt', 'updatedAt']) &&
+        isValidUser(incoming());
+      allow update: if isValidId(userId) && isValidUser(incoming()) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt && (
+          isAdmin() ||
+          (isOwner(userId) &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'displayName', 'mobileNumber', 'referredByCode', 'referredByUid',
+              'preferredLanguage', 'privacyAccepted', 'profileCompleted',
+              'dismissedAnnouncementId', 'updatedAt'
+            ]))
+        );
+      allow delete: if false;
+    }
+
+    // 2. adminRoles
+    match /adminRoles/{roleId} {
+      allow get: if isValidId(roleId) && (isOwner(roleId) || isAdmin());
+      allow list: if isAdmin();
+      allow create, update: if isValidId(roleId) && isAdmin() && isValidAdminRole(incoming());
+      allow delete: if isValidId(roleId) && isAdmin();
+    }
+
+    // 3. tasks (admin-managed catalog; users see active tasks only)
+    match /tasks/{taskId} {
+      allow get: if isValidId(taskId) && isSignedIn() && (isAdmin() || existing().active == true);
+      allow list: if isSignedIn() && (isAdmin() || resource.data.active == true);
+      allow create: if isValidId(taskId) && isAdmin() && isValidTask(incoming());
+      allow update: if isValidId(taskId) && isAdmin() && isValidTask(incoming()) &&
+        incoming().createdAt == existing().createdAt;
+      allow delete: if isValidId(taskId) && isAdmin();
+    }
+
+    // 4. taskAssignments
+    match /taskAssignments/{assignmentId} {
+      allow get: if isValidId(assignmentId) && (isAdmin() || (isSignedIn() && existing().userId == request.auth.uid));
+      allow list: if isAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid);
+      allow create, update: if isValidId(assignmentId) && isAdmin() && isValidTaskAssignment(incoming());
+      allow delete: if isValidId(assignmentId) && isAdmin();
+    }
+
+    // 5. taskSubmissions (doc ID = {userId}_{taskId} prevents duplicates)
+    match /taskSubmissions/{submissionId} {
+      allow get: if isValidId(submissionId) && (isAdmin() || (isSignedIn() && existing().userId == request.auth.uid));
+      allow list: if isAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid);
+      allow create: if isValidId(submissionId) && isSignedIn() &&
+        submissionId == (request.auth.uid + '_' + incoming().taskId) &&
+        incoming().userId == request.auth.uid &&
+        incoming().status == 'PENDING' &&
+        isValidSubmission(incoming()) &&
+        exists(/databases/$(database)/documents/tasks/$(incoming().taskId)) &&
+        incoming().rewardPoints == get(/databases/$(database)/documents/tasks/$(incoming().taskId)).data.rewardPoints;
+      allow update: if isValidId(submissionId) && isAdmin() && isValidSubmission(incoming()) &&
+        incoming().userId == existing().userId &&
+        incoming().taskId == existing().taskId &&
+        incoming().createdAt == existing().createdAt;
+      allow delete: if false;
+    }
+
+    // 6. pointTransactions (immutable permanent ledger; admin writes only)
+    match /pointTransactions/{txId} {
+      allow get: if isValidId(txId) && (isAdmin() || (isSignedIn() && existing().userId == request.auth.uid));
+      allow list: if isAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid);
+      allow create: if isValidId(txId) && isAdmin() && isValidPointTransaction(incoming());
+      allow update, delete: if false;
+    }
+
+    // 7. withdrawals (strict PII bank details isolation; only owner or admin)
+    match /withdrawals/{withdrawalId} {
+      allow get: if isValidId(withdrawalId) && (isAdmin() || (isSignedIn() && existing().userId == request.auth.uid));
+      allow list: if isAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid);
+      allow create: if isValidId(withdrawalId) && isSignedIn() &&
+        incoming().userId == request.auth.uid &&
+        incoming().status == 'PENDING' &&
+        isValidWithdrawal(incoming()) &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.balancePoints >= incoming().requestedPoints &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.suspended == false;
+      allow update: if isValidId(withdrawalId) && isAdmin() && isValidWithdrawal(incoming()) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt;
+      allow delete: if false;
+    }
+
+    // 8. publicWithdrawals (masked ticker written by admin only on PAID status)
+    match /publicWithdrawals/{itemId} {
+      allow get: if isValidId(itemId) && isSignedIn();
+      allow list: if isSignedIn();
+      allow create, update: if isValidId(itemId) && isAdmin() && isValidPublicWithdrawal(incoming());
+      allow delete: if isValidId(itemId) && isAdmin();
+    }
+
+    // 9. referrals (single-level direct relationship)
+    match /referrals/{referralId} {
+      allow get: if isValidId(referralId) && (isAdmin() || (isSignedIn() && (existing().referrerId == request.auth.uid || existing().referredUserId == request.auth.uid)));
+      allow list: if isAdmin() || (isSignedIn() && resource.data.referrerId == request.auth.uid);
+      allow create: if isValidId(referralId) && isSignedIn() &&
+        incoming().referredUserId == request.auth.uid &&
+        isValidReferral(incoming());
+      allow update: if isValidId(referralId) && isAdmin() && isValidReferral(incoming());
+      allow delete: if false;
+    }
+
+    // 10. referralCommissions
+    match /referralCommissions/{commissionId} {
+      allow get: if isValidId(commissionId) && (isAdmin() || (isSignedIn() && existing().referrerId == request.auth.uid));
+      allow list: if isAdmin() || (isSignedIn() && resource.data.referrerId == request.auth.uid);
+      allow create, update: if isValidId(commissionId) && isAdmin() && isValidReferralCommission(incoming());
+      allow delete: if false;
+    }
+
+    // 11. dailyCheckins (doc ID = {userId}_{dateKey}; admin manages reward credit)
+    match /dailyCheckins/{checkinId} {
+      allow get: if isValidId(checkinId) && (isAdmin() || (isSignedIn() && existing().userId == request.auth.uid));
+      allow list: if isAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid);
+      allow create: if isValidId(checkinId) && isValidDailyCheckin(incoming()) && (
+        isAdmin() ||
+        (isSignedIn() &&
+          checkinId == (request.auth.uid + '_' + incoming().dateKey) &&
+          incoming().userId == request.auth.uid &&
+          get(/databases/$(database)/documents/users/$(request.auth.uid)).data.approvedTasksToday >= 40)
+      );
+      allow update, delete: if false;
+    }
+
+    // 12. promotions
+    match /promotions/{promoId} {
+      allow get: if isValidId(promoId) && isSignedIn();
+      allow list: if isSignedIn();
+      allow create, update: if isValidId(promoId) && isAdmin() && isValidPromotion(incoming());
+      allow delete: if isValidId(promoId) && isAdmin();
+    }
+
+    // 13. banners
+    match /banners/{bannerId} {
+      allow get: if isValidId(bannerId) && isSignedIn();
+      allow list: if isSignedIn();
+      allow create, update: if isValidId(bannerId) && isAdmin() && isValidBanner(incoming());
+      allow delete: if isValidId(bannerId) && isAdmin();
+    }
+
+    // 14. announcements
+    match /announcements/{announcementId} {
+      allow get: if isValidId(announcementId) && isSignedIn();
+      allow list: if isSignedIn();
+      allow create, update: if isValidId(announcementId) && isAdmin() && isValidAnnouncement(incoming());
+      allow delete: if isValidId(announcementId) && isAdmin();
+    }
+
+    // 15. supportTickets
+    match /supportTickets/{ticketId} {
+      allow get: if isValidId(ticketId) && (isAdmin() || (isSignedIn() && existing().userId == request.auth.uid));
+      allow list: if isAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid);
+      allow create: if isValidId(ticketId) && isSignedIn() &&
+        incoming().userId == request.auth.uid &&
+        incoming().status == 'OPEN' &&
+        isValidTicket(incoming());
+      allow update: if isValidId(ticketId) && isAdmin() && isValidTicket(incoming()) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt;
+      allow delete: if isValidId(ticketId) && isAdmin();
+    }
+
+    // 16. appSettings
+    match /appSettings/{settingId} {
+      allow get: if isValidId(settingId) && isSignedIn();
+      allow list: if isSignedIn();
+      allow create, update: if isValidId(settingId) && isAdmin() && isValidAppSettings(incoming());
+      allow delete: if false;
+    }
+
+    // 17. adminAuditLogs (immutable admin-only trail)
+    match /adminAuditLogs/{logId} {
+      allow get, list: if isAdmin();
+      allow create: if isValidId(logId) && isAdmin() && isValidAuditLog(incoming());
+      allow update, delete: if false;
+    }
+
+    // 18. gameScores (free skill-based mini game leaderboard)
+    match /gameScores/{scoreId} {
+      allow get: if isValidId(scoreId) && isSignedIn();
+      allow list: if isSignedIn();
+      allow create: if isValidId(scoreId) && isSignedIn() &&
+        incoming().userId == request.auth.uid &&
+        isValidGameScore(incoming());
+      allow update, delete: if false;
+    }
+
+    // 19. referralCodes (PII-free lookup map: 6-char code -> referrer uid)
+    match /referralCodes/{code} {
+      allow get: if isSignedIn() && code is string && code.size() == 6;
+      allow list: if isAdmin();
+      allow create: if isSignedIn() && code is string && code.size() == 6 &&
+        code.matches('^[A-Z0-9]{6}$') &&
+        incoming().keys().hasAll(['userId', 'displayCode', 'createdAt']) &&
+        incoming().keys().hasOnly(['userId', 'displayCode', 'createdAt']) &&
+        incoming().userId == request.auth.uid &&
+        incoming().displayCode is string && incoming().displayCode.size() <= 24 &&
+        isValidTimestamp(incoming().createdAt);
+      allow update, delete: if false;
+    }
+  }
+}

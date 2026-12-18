@@ -1,0 +1,187 @@
+package com.example.core
+
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.net.Uri
+import android.util.Base64
+import com.google.firebase.Timestamp
+import java.io.ByteArrayOutputStream
+import java.security.SecureRandom
+import java.text.DecimalFormat
+import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Date
+import java.util.Locale
+import kotlin.math.abs
+
+object FormatUtils {
+    private val secureRandom = SecureRandom()
+    private val codeChars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+    private val inrFormat = DecimalFormat("0.00")
+
+    fun pointsToInr(points: Long, pointsPerRupee: Long = 60L): Double {
+        val rate = if (pointsPerRupee <= 0L) 60L else pointsPerRupee
+        return points.toDouble() / rate.toDouble()
+    }
+
+    fun formatInr(points: Long, pointsPerRupee: Long = 60L): String {
+        return "₹${inrFormat.format(pointsToInr(points, pointsPerRupee))}"
+    }
+
+    fun formatInrAmount(amount: Double): String = "₹${inrFormat.format(amount)}"
+
+    fun formatPoints(points: Long): String {
+        val sign = if (points < 0) "-" else ""
+        return "$sign${String.format(Locale.US, "%,d", abs(points))} Pts"
+    }
+
+    fun todayDateKey(): String = dateKeyFor(Date())
+
+    fun yesterdayDateKey(): String {
+        val cal = Calendar.getInstance()
+        cal.add(Calendar.DAY_OF_YEAR, -1)
+        return dateKeyFor(cal.time)
+    }
+
+    fun last7DateKeys(): Set<String> {
+        val result = mutableSetOf<String>()
+        val cal = Calendar.getInstance()
+        repeat(7) {
+            result.add(dateKeyFor(cal.time))
+            cal.add(Calendar.DAY_OF_YEAR, -1)
+        }
+        return result
+    }
+
+    fun dateKeyFor(date: Date): String =
+        SimpleDateFormat("yyyy-MM-dd", Locale.US).format(date)
+
+    fun formatDisplayDate(timestamp: Timestamp?): String {
+        val date = timestamp?.toDate() ?: Date()
+        return SimpleDateFormat("dd MMM yyyy, hh:mm a", Locale.getDefault()).format(date)
+    }
+
+    fun formatShortDate(timestamp: Timestamp?): String {
+        val date = timestamp?.toDate() ?: Date()
+        return SimpleDateFormat("dd/MM/yyyy", Locale.getDefault()).format(date)
+    }
+
+    fun isValidIndianMobile(raw: String): Boolean {
+        val digits = raw.filter { it.isDigit() }
+        val normalized = if (digits.length == 12 && digits.startsWith("91")) digits.drop(2) else digits
+        return normalized.matches(Regex("^[6-9][0-9]{9}$"))
+    }
+
+    fun isValidIfsc(raw: String): Boolean =
+        raw.trim().uppercase(Locale.US).matches(Regex("^[A-Z]{4}0[A-Z0-9]{6}$"))
+
+    fun isValidSafeHttpUrl(raw: String): Boolean {
+        val trimmed = raw.trim()
+        return (trimmed.startsWith("https://") || trimmed.startsWith("http://")) && trimmed.length >= 10
+    }
+
+    fun generateReferralCode(): String = buildString(6) {
+        repeat(6) {
+            append(codeChars[secureRandom.nextInt(codeChars.length)])
+        }
+    }
+
+    fun generateCaptcha(): String = buildString(5) {
+        repeat(5) {
+            append(codeChars[secureRandom.nextInt(codeChars.length)])
+        }
+    }
+
+    fun generateDisplayCode(uid: String): String {
+        val hash = abs(uid.hashCode() % 9000) + 1000
+        return "MG$hash"
+    }
+
+    fun generateShortId(prefix: String): String {
+        val num = 100000 + secureRandom.nextInt(899999)
+        return "$prefix$num"
+    }
+
+    fun maskUserLabel(displayCode: String): String {
+        val digits = displayCode.filter { it.isDigit() }.takeLast(3).ifBlank { "101" }
+        return "User $digits"
+    }
+
+    fun copyToClipboard(context: Context, label: String, text: String) {
+        val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+        clipboard?.setPrimaryClip(ClipData.newPlainText(label, text))
+    }
+
+    fun openSafeUrl(context: Context, rawUrl: String): Boolean {
+        if (!isValidSafeHttpUrl(rawUrl)) return false
+        return try {
+            val intent = Intent(Intent.ACTION_VIEW, Uri.parse(rawUrl.trim()))
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            context.startActivity(intent)
+            true
+        } catch (_: Exception) {
+            false
+        }
+    }
+
+    fun shareText(context: Context, text: String, targetPackage: String? = null) {
+        val sendIntent = Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_TEXT, text)
+            if (!targetPackage.isNullOrBlank()) {
+                setPackage(targetPackage)
+            }
+        }
+        try {
+            context.startActivity(Intent.createChooser(sendIntent, "Share via"))
+        } catch (_: Exception) {
+            val fallback = Intent(Intent.ACTION_SEND).apply {
+                type = "text/plain"
+                putExtra(Intent.EXTRA_TEXT, text)
+            }
+            runCatching { context.startActivity(Intent.createChooser(fallback, "Share via")) }
+        }
+    }
+
+    /**
+     * Compresses a user-selected screenshot URI (from Android Photo Picker) into a bounded
+     * JPEG Base64 string suitable for fast admin proof preview inside Firestore (<120 KB).
+     */
+    fun compressImageUriToBase64(context: Context, uri: Uri, maxDim: Int = 560): String? {
+        return try {
+            val input = context.contentResolver.openInputStream(uri) ?: return null
+            val original = input.use { BitmapFactory.decodeStream(it) } ?: return null
+            val scale = minOf(1f, maxDim.toFloat() / maxOf(original.width, original.height).toFloat())
+            val width = (original.width * scale).toInt().coerceAtLeast(1)
+            val height = (original.height * scale).toInt().coerceAtLeast(1)
+            val resized = Bitmap.createScaledBitmap(original, width, height, true)
+            var quality = 68
+            var bytes: ByteArray
+            do {
+                val out = ByteArrayOutputStream()
+                resized.compress(Bitmap.CompressFormat.JPEG, quality, out)
+                bytes = out.toByteArray()
+                quality -= 12
+            } while (bytes.size > 95_000 && quality >= 24)
+            if (resized != original) resized.recycle()
+            original.recycle()
+            if (bytes.size > 120_000) null else Base64.encodeToString(bytes, Base64.NO_WRAP)
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    fun decodeBase64ToBitmap(base64: String?): Bitmap? {
+        if (base64.isNullOrBlank()) return null
+        return try {
+            val bytes = Base64.decode(base64, Base64.DEFAULT)
+            BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+        } catch (_: Exception) {
+            null
+        }
+    }
+}
