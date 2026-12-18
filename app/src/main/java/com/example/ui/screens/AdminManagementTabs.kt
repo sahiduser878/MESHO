@@ -369,7 +369,7 @@ fun AdminBannersAndReferralsTab(
 ) {
     var bannerTitle by remember { mutableStateOf("Complete Daily Tasks") }
     var bannerSub by remember { mutableStateOf("Earn rewards with verified screenshots") }
-    var popupHeading by remember { mutableStateOf("Welcome to Mesgo Task!") }
+    var popupHeading by remember { mutableStateOf("Welcome to LinkGo Task!") }
     var popupDesc by remember { mutableStateOf("Complete 40 approved tasks daily to unlock your check-in bonus.") }
 
     LazyColumn(
@@ -402,7 +402,7 @@ fun AdminBannersAndReferralsTab(
                 Spacer(modifier = Modifier.height(8.dp))
                 GradientPrimaryButton(
                     text = "Publish New Popup",
-                    onClick = { vm.publishAnnouncement(popupHeading, popupDesc, "Official Mesgo Task Update", "", true) },
+                    onClick = { vm.publishAnnouncement(popupHeading, popupDesc, "Official LinkGo Task Update", "", true) },
                     modifier = Modifier.fillMaxWidth()
                 )
             }

@@ -90,7 +90,7 @@ fun SplashScreen(onContinue: () -> Unit) {
     Box(modifier = Modifier.fillMaxSize()) {
         Image(
             painter = painterResource(id = R.drawable.img_splash_hero),
-            contentDescription = "Mesgo Task backdrop",
+            contentDescription = "LinkGo Task backdrop",
             contentScale = ContentScale.Crop,
             modifier = Modifier.fillMaxSize()
         )
@@ -129,15 +129,15 @@ fun SplashScreen(onContinue: () -> Unit) {
                         .border(2.dp, CyanAccent.copy(alpha = 0.65f), RoundedCornerShape(26.dp))
                 ) {
                     Image(
-                        painter = painterResource(id = R.drawable.mesgo_icon_fg),
-                        contentDescription = "Mesgo Task logo",
+                        painter = painterResource(id = R.drawable.linkgo_icon_fg),
+                        contentDescription = "LinkGo Task logo",
                         contentScale = ContentScale.Crop,
                         modifier = Modifier.fillMaxSize()
                     )
                 }
                 Spacer(modifier = Modifier.height(24.dp))
                 Text(
-                    text = "MESGO TASK",
+                    text = "LINKGO TASK",
                     style = MaterialTheme.typography.displaySmall.copy(letterSpacing = 2.sp),
                     color = SurfaceWhite
                 )
@@ -232,14 +232,14 @@ fun AuthScreen(
                     .border(1.5.dp, CyanAccent.copy(alpha = 0.6f), RoundedCornerShape(22.dp))
             ) {
                 Image(
-                    painter = painterResource(id = R.drawable.mesgo_icon_fg),
-                    contentDescription = "Mesgo Task Logo",
+                    painter = painterResource(id = R.drawable.linkgo_icon_fg),
+                    contentDescription = "LinkGo Task Logo",
                     contentScale = ContentScale.Crop
                 )
             }
             Spacer(modifier = Modifier.height(16.dp))
             Text(
-                text = "MESGO TASK",
+                text = "LINKGO TASK",
                 style = MaterialTheme.typography.headlineMedium.copy(letterSpacing = 1.5.sp),
                 color = SurfaceWhite
             )
@@ -517,7 +517,7 @@ fun OnboardingScreen(
                         colors = CheckboxDefaults.colors(checkedColor = OceanBlue)
                     )
                     Text(
-                        text = "I accept the Mesgo Task Privacy Policy and legitimate task guidelines.",
+                        text = "I accept the LinkGo Task Privacy Policy and legitimate task guidelines.",
                         style = MaterialTheme.typography.bodySmall,
                         color = TextSecondary
                     )

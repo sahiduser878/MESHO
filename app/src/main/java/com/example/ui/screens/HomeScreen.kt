@@ -141,8 +141,8 @@ fun HomeScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Image(
-                            painter = painterResource(id = R.drawable.mesgo_icon_fg),
-                            contentDescription = "Mesgo Task logo",
+                            painter = painterResource(id = R.drawable.linkgo_icon_fg),
+                            contentDescription = "LinkGo Task logo",
                             contentScale = ContentScale.Crop,
                             modifier = Modifier
                                 .size(40.dp)
@@ -320,7 +320,7 @@ fun HomeScreen(
                 } else {
                     Image(
                         painter = painterResource(id = R.drawable.img_promo_banner),
-                        contentDescription = "Mesgo Task promotion banner",
+                        contentDescription = "LinkGo Task promotion banner",
                         contentScale = ContentScale.Crop,
                         modifier = Modifier.fillMaxSize()
                     )

@@ -107,7 +107,7 @@ fun SupportScreen(
                 SupportChannelCard(
                     icon = Icons.Filled.Groups,
                     title = "Official Community Group",
-                    subtitle = "Connect with verified Mesgo Task members",
+                    subtitle = "Connect with verified LinkGo Task members",
                     onJoin = {
                         if (!FormatUtils.openSafeUrl(context, settings.communityGroupUrl)) {
                             onNotice("Group link is being configured by admin.")

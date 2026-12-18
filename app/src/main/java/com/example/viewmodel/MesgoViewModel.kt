@@ -177,7 +177,7 @@ class MesgoViewModel(
             val res = repository.completeOnboarding(mobile, inviteCode, privacyAccepted, languageCode)
             _isBusy.value = false
             res.onSuccess {
-                _statusMessage.value = "Welcome to Mesgo Task!"
+                _statusMessage.value = "Welcome to LinkGo Task!"
             }.onFailure {
                 _errorMessage.value = it.message ?: "Could not save profile details."
             }

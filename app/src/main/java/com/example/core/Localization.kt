@@ -51,7 +51,7 @@ data class MesgoStrings(
 )
 
 private val EnglishStrings = MesgoStrings(
-    appName = "MESGO TASK",
+    appName = "LINKGO TASK",
     navHome = "Home",
     navTasks = "Tasks",
     navInvite = "Invite",
@@ -88,7 +88,7 @@ private val EnglishStrings = MesgoStrings(
 )
 
 private val HindiStrings = MesgoStrings(
-    appName = "MESGO TASK",
+    appName = "LINKGO TASK",
     navHome = "होम",
     navTasks = "टास्क",
     navInvite = "इनवाइट",
@@ -125,7 +125,7 @@ private val HindiStrings = MesgoStrings(
 )
 
 private val BengaliStrings = MesgoStrings(
-    appName = "MESGO TASK",
+    appName = "LINKGO TASK",
     navHome = "হোম",
     navTasks = "টাস্ক",
     navInvite = "ইনভাইট",

@@ -22,6 +22,6 @@ dependencyResolutionManagement {
   }
 }
 
-rootProject.name = "Mesgo Task"
+rootProject.name = "LinkGo Task"
 
 include(":app")

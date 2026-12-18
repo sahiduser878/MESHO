@@ -113,8 +113,8 @@ fun AccountScreen(
                 Column {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Image(
-                            painter = painterResource(id = R.drawable.mesgo_icon_fg),
-                            contentDescription = "Mesgo Task logo",
+                            painter = painterResource(id = R.drawable.linkgo_icon_fg),
+                            contentDescription = "LinkGo Task logo",
                             contentScale = ContentScale.Crop,
                             modifier = Modifier
                                 .size(56.dp)
@@ -124,7 +124,7 @@ fun AccountScreen(
                         Spacer(modifier = Modifier.width(12.dp))
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = profile.displayName.ifBlank { "Mesgo Member" },
+                                text = profile.displayName.ifBlank { "LinkGo Member" },
                                 style = MaterialTheme.typography.titleLarge,
                                 color = SurfaceWhite
                             )
@@ -292,7 +292,7 @@ fun AccountScreen(
             title = { Text(s.accountSecurity) },
             text = {
                 Text(
-                    "Mesgo Task uses Google Sign-In with Firebase Authentication. Your password is never stored inside Mesgo Task or visible to admins. To change or recover your password, update it directly in your Google Account security settings.",
+                    "LinkGo Task uses Google Sign-In with Firebase Authentication. Your password is never stored inside LinkGo Task or visible to admins. To change or recover your password, update it directly in your Google Account security settings.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = TextSecondary
                 )

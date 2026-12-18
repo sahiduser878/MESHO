@@ -76,8 +76,8 @@ fun InviteScreen(
 ) {
     val context = LocalContext.current
     val s = LocalMesgoStrings.current
-    val inviteLink = "https://mesgotask.app/invite/${profile.referralCode}"
-    val shareMessage = "Join Mesgo Task and earn daily rewards! Use my invitation code: ${profile.referralCode}\n$inviteLink"
+    val inviteLink = "https://linkgotask.app/invite/${profile.referralCode}"
+    val shareMessage = "Join LinkGo Task and earn daily rewards! Use my invitation code: ${profile.referralCode}\n$inviteLink"
     val todayKey = FormatUtils.todayDateKey()
     val yesterdayKey = FormatUtils.yesterdayDateKey()
     val credited = commissions.filter { it.status == "CREDITED" }

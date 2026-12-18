@@ -53,7 +53,7 @@ class MesgoRepository(
                 val payload = mapOf(
                     "userId" to uid,
                     "displayCode" to displayCode,
-                    "displayName" to (user.displayName ?: "Mesgo Member").take(80),
+                    "displayName" to (user.displayName ?: "LinkGo Member").take(80),
                     "email" to (user.email ?: "").take(160),
                     "mobileNumber" to "",
                     "referralCode" to referralCode,
