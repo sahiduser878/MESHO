@@ -594,6 +594,7 @@ private fun ProofUploadDialog(
     val scope = rememberCoroutineScope()
     var note by remember { mutableStateOf("") }
     var proofBase64 by remember { mutableStateOf("") }
+    var sizeSummary by remember { mutableStateOf<String?>(null) }
     var isCompressing by remember { mutableStateOf(false) }
     var pickerError by remember { mutableStateOf<String?>(null) }
     val previewBitmap = remember(proofBase64) { FormatUtils.decodeBase64ToBitmap(proofBase64) }
@@ -605,16 +606,23 @@ private fun ProofUploadDialog(
         if (uri != null) {
             isCompressing = true
             pickerError = null
+            sizeSummary = null
             scope.launch {
-                val encoded = withContext(Dispatchers.IO) {
-                    FormatUtils.compressImageUriToBase64(context, uri)
+                val result = withContext(Dispatchers.IO) {
+                    FormatUtils.compressImageUriToProof(context, uri)
                 }
                 isCompressing = false
-                if (encoded != null) {
-                    proofBase64 = encoded
+                result.onSuccess { compressed ->
+                    proofBase64 = compressed.base64
+                    val optText = FormatUtils.formatFileSize(compressed.compressedBytes.toLong())
+                    sizeSummary = if (compressed.originalBytes > 0L) {
+                        "Ready · ${FormatUtils.formatFileSize(compressed.originalBytes)} → $optText"
+                    } else {
+                        "Ready · $optText (optimized)"
+                    }
                     pickerError = null
-                } else {
-                    pickerError = "Could not compress image. Try a smaller screenshot."
+                }.onFailure { err ->
+                    pickerError = err.message ?: "Could not process selected photo. Please try again."
                 }
             }
         }
@@ -698,10 +706,18 @@ private fun ProofUploadDialog(
                             ) {
                                 Icon(Icons.Filled.CloudUpload, contentDescription = null, tint = OceanBlue, modifier = Modifier.size(32.dp))
                                 Spacer(modifier = Modifier.height(6.dp))
-                                Text("Tap to select screenshot", style = MaterialTheme.typography.labelMedium, color = SapphirePrimary)
+                                Text("Tap to select screenshot (up to 20 MB)", style = MaterialTheme.typography.labelMedium, color = SapphirePrimary)
                             }
                         }
                     }
+                }
+                if (!sizeSummary.isNullOrBlank()) {
+                    Text(
+                        sizeSummary!!,
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = SuccessEmerald
+                    )
                 }
                 if (!pickerError.isNullOrBlank()) {
                     Text(pickerError!!, style = MaterialTheme.typography.bodySmall, color = DangerRose)

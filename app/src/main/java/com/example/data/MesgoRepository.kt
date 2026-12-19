@@ -18,6 +18,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.tasks.await
+import kotlinx.coroutines.withTimeoutOrNull
 import java.util.Locale
 
 class MesgoRepository(
@@ -380,12 +381,12 @@ class MesgoRepository(
         val txId = FormatUtils.generateShortId("TXN")
         val path = "taskSubmissions/$subId"
         return try {
-            // Read the live task doc so rewardPoints always matches the server rule check
-            val taskSnap = runCatching {
-                db.collection("tasks").document(cleanTaskId).get(Source.SERVER).await()
-            }.getOrElse {
-                db.collection("tasks").document(cleanTaskId).get().await()
-            }
+            // Read live task doc with a short timeout so slow mobile connections never stall uploads
+            val taskSnap = withTimeoutOrNull(4_000L) {
+                runCatching {
+                    db.collection("tasks").document(cleanTaskId).get(Source.SERVER).await()
+                }.getOrNull()
+            } ?: db.collection("tasks").document(cleanTaskId).get().await()
             if (!taskSnap.exists()) {
                 return Result.failure(IllegalStateException("This task is no longer available."))
             }

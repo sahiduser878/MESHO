@@ -6,7 +6,11 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.ImageDecoder
 import android.net.Uri
+import android.os.Build
 import android.util.Base64
 import com.google.firebase.Timestamp
 import java.io.ByteArrayOutputStream
@@ -245,60 +249,189 @@ object FormatUtils {
         return label to rest
     }
 
+    data class CompressedProofImage(
+        val base64: String,
+        val originalBytes: Long,
+        val compressedBytes: Int
+    )
+
+    private const val MAX_INPUT_IMAGE_BYTES = 20L * 1024L * 1024L // 20 MB (comfortably supports 5MB+ photos)
+    private const val MAX_PROOF_JPEG_BYTES = 122_000
+    private const val MAX_PROOF_BASE64_CHARS = 165_000 // Firestore rule allows <= 180,000
+
+    fun formatFileSize(bytes: Long): String {
+        if (bytes <= 0L) return "0 KB"
+        val kb = bytes / 1024.0
+        return if (kb >= 1024.0) {
+            String.format(Locale.US, "%.1f MB", kb / 1024.0)
+        } else {
+            String.format(Locale.US, "%.0f KB", kb.coerceAtLeast(1.0))
+        }
+    }
+
     /**
-     * Compresses a user-selected screenshot URI (from Android Photo Picker) into a bounded
-     * JPEG Base64 string using inSampleSize for fast off-thread encoding well under
-     * Firestore's 180,000-character rule limit.
+     * Reliably decodes and compresses photos/screenshots up to 20 MB (including 5MB+ camera photos,
+     * tall PNG screenshots, WebP, and HEIC on API 28+) into a fast-uploading JPEG Base64 string
+     * strictly under Firestore's 180,000-character rule limit.
      */
-    fun compressImageUriToBase64(context: Context, uri: Uri, maxDim: Int = 560): String? {
+    fun compressImageUriToProof(context: Context, uri: Uri): Result<CompressedProofImage> {
         return try {
+            val originalBytes = runCatching {
+                context.contentResolver.openAssetFileDescriptor(uri, "r")?.use { it.length } ?: -1L
+            }.getOrDefault(-1L).let { if (it > 0L) it else 0L }
+
+            if (originalBytes > MAX_INPUT_IMAGE_BYTES) {
+                return Result.failure(IllegalArgumentException("Photo is larger than 20 MB. Please choose a smaller photo."))
+            }
+
+            val decoded = decodeSafeSoftwareBitmap(context, uri, maxInitialDim = 1080)
+                ?: return Result.failure(IllegalStateException("Could not read this image format. Please choose a JPG or PNG photo."))
+
+            // Flatten alpha onto solid white so transparent PNG screenshots compress cleanly
+            val flatSource = if (decoded.hasAlpha() || decoded.config != Bitmap.Config.ARGB_8888) {
+                val white = Bitmap.createBitmap(decoded.width, decoded.height, Bitmap.Config.ARGB_8888)
+                Canvas(white).apply {
+                    drawColor(Color.WHITE)
+                    drawBitmap(decoded, 0f, 0f, null)
+                }
+                decoded.recycle()
+                white
+            } else {
+                decoded
+            }
+
+            val maxDims = listOf(960, 760, 620, 500, 400, 320, 240, 180)
+            val qualities = listOf(78, 64, 50, 38, 28, 18)
+
+            var bestBytes: ByteArray? = null
+            var bestEncoded: String? = null
+
+            for (targetMax in maxDims) {
+                val scale = minOf(1f, targetMax.toFloat() / maxOf(flatSource.width, flatSource.height).toFloat())
+                val w = (flatSource.width * scale).toInt().coerceAtLeast(1)
+                val h = (flatSource.height * scale).toInt().coerceAtLeast(1)
+                val resized = if (scale < 0.99f) {
+                    Bitmap.createScaledBitmap(flatSource, w, h, true)
+                } else {
+                    flatSource
+                }
+
+                for (q in qualities) {
+                    val out = ByteArrayOutputStream()
+                    resized.compress(Bitmap.CompressFormat.JPEG, q, out)
+                    val bytes = out.toByteArray()
+                    if (bytes.size <= MAX_PROOF_JPEG_BYTES) {
+                        val encoded = Base64.encodeToString(bytes, Base64.NO_WRAP)
+                        if (encoded.length <= MAX_PROOF_BASE64_CHARS) {
+                            bestBytes = bytes
+                            bestEncoded = encoded
+                            break
+                        }
+                    }
+                }
+
+                if (resized !== flatSource) resized.recycle()
+                if (bestEncoded != null) break
+            }
+
+            flatSource.recycle()
+
+            if (bestBytes == null || bestEncoded == null) {
+                return Result.failure(IllegalStateException("Could not optimize this photo. Please crop or try another screenshot."))
+            }
+
+            Result.success(
+                CompressedProofImage(
+                    base64 = bestEncoded,
+                    originalBytes = originalBytes,
+                    compressedBytes = bestBytes.size
+                )
+            )
+        } catch (_: OutOfMemoryError) {
+            Result.failure(IllegalStateException("Photo resolution is too high for available memory. Please crop and retry."))
+        } catch (e: Exception) {
+            Result.failure(IllegalStateException(e.localizedMessage ?: "Could not process selected photo."))
+        }
+    }
+
+    fun compressImageUriToBase64(context: Context, uri: Uri): String? =
+        compressImageUriToProof(context, uri).getOrNull()?.base64
+
+    private fun decodeSafeSoftwareBitmap(context: Context, uri: Uri, maxInitialDim: Int): Bitmap? {
+        // Strategy 1: ImageDecoder (API 28+) supports HEIC/HEIF/AVIF/EXIF rotation natively
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            val fromDecoder = runCatching {
+                val source = ImageDecoder.createSource(context.contentResolver, uri)
+                ImageDecoder.decodeBitmap(source) { decoder, info, _ ->
+                    decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
+                    decoder.isMutableRequired = false
+                    val srcW = info.size.width.coerceAtLeast(1)
+                    val srcH = info.size.height.coerceAtLeast(1)
+                    val scale = minOf(1f, maxInitialDim.toFloat() / maxOf(srcW, srcH).toFloat())
+                    if (scale < 0.99f) {
+                        decoder.setTargetSize(
+                            (srcW * scale).toInt().coerceAtLeast(1),
+                            (srcH * scale).toInt().coerceAtLeast(1)
+                        )
+                    }
+                }
+            }.getOrNull()
+            if (fromDecoder != null) return fromDecoder
+        }
+
+        // Strategy 2: Two-pass BitmapFactory with inSampleSize
+        val fromBounds = runCatching {
             val boundsOpts = BitmapFactory.Options().apply { inJustDecodeBounds = true }
             context.contentResolver.openInputStream(uri)?.use {
                 BitmapFactory.decodeStream(it, null, boundsOpts)
-            } ?: return null
-            if (boundsOpts.outWidth <= 0 || boundsOpts.outHeight <= 0) return null
-
+            }
+            if (boundsOpts.outWidth <= 0 || boundsOpts.outHeight <= 0) return@runCatching null
             var sampleSize = 1
-            var halfW = boundsOpts.outWidth / 2
-            var halfH = boundsOpts.outHeight / 2
-            while (halfW / sampleSize >= maxDim || halfH / sampleSize >= maxDim) {
+            while ((boundsOpts.outWidth / sampleSize) > maxInitialDim * 2 ||
+                (boundsOpts.outHeight / sampleSize) > maxInitialDim * 2
+            ) {
                 sampleSize *= 2
             }
-
             val decodeOpts = BitmapFactory.Options().apply {
                 inSampleSize = sampleSize.coerceAtLeast(1)
+                inPreferredConfig = Bitmap.Config.ARGB_8888
             }
-            val original = context.contentResolver.openInputStream(uri)?.use {
+            context.contentResolver.openInputStream(uri)?.use {
                 BitmapFactory.decodeStream(it, null, decodeOpts)
-            } ?: return null
-
-            val scale = minOf(1f, maxDim.toFloat() / maxOf(original.width, original.height).toFloat())
-            val width = (original.width * scale).toInt().coerceAtLeast(1)
-            val height = (original.height * scale).toInt().coerceAtLeast(1)
-            val resized = if (scale < 0.99f) {
-                Bitmap.createScaledBitmap(original, width, height, true)
-            } else {
-                original
             }
+        }.getOrNull()
+        if (fromBounds != null) return fromBounds
 
-            var quality = 66
-            var bytes: ByteArray
-            do {
-                val out = ByteArrayOutputStream()
-                resized.compress(Bitmap.CompressFormat.JPEG, quality, out)
-                bytes = out.toByteArray()
-                quality -= 12
-            } while (bytes.size > 90_000 && quality >= 20)
+        // Strategy 3: Fallback buffered byte-array decode for non-seekable streams
+        return runCatching {
+            val raw = context.contentResolver.openInputStream(uri)?.use { input ->
+                val buffer = ByteArrayOutputStream()
+                val chunk = ByteArray(16 * 1024)
+                var total = 0L
+                while (true) {
+                    val read = input.read(chunk)
+                    if (read <= 0) break
+                    total += read
+                    if (total > MAX_INPUT_IMAGE_BYTES) return@runCatching null
+                    buffer.write(chunk, 0, read)
+                }
+                buffer.toByteArray()
+            } ?: return@runCatching null
 
-            if (resized != original) resized.recycle()
-            original.recycle()
-
-            if (bytes.size > 115_000) return null
-            val encoded = Base64.encodeToString(bytes, Base64.NO_WRAP)
-            if (encoded.length > 170_000) null else encoded
-        } catch (_: Exception) {
-            null
-        }
+            val boundsOpts = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            BitmapFactory.decodeByteArray(raw, 0, raw.size, boundsOpts)
+            var sampleSize = 1
+            while ((boundsOpts.outWidth / sampleSize) > maxInitialDim * 2 ||
+                (boundsOpts.outHeight / sampleSize) > maxInitialDim * 2
+            ) {
+                sampleSize *= 2
+            }
+            val decodeOpts = BitmapFactory.Options().apply {
+                inSampleSize = sampleSize.coerceAtLeast(1)
+                inPreferredConfig = Bitmap.Config.ARGB_8888
+            }
+            BitmapFactory.decodeByteArray(raw, 0, raw.size, decodeOpts)
+        }.getOrNull()
     }
 
     fun decodeBase64ToBitmap(base64: String?): Bitmap? {
