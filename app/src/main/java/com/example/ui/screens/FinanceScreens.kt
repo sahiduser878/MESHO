@@ -125,7 +125,7 @@ fun WithdrawalScreen(
                         Column(horizontalAlignment = Alignment.End) {
                             Text("Minimum", style = MaterialTheme.typography.bodySmall, color = TextSecondary)
                             Text(
-                                "${settings.minWithdrawalPoints} Pts",
+                                "${settings.minWithdrawalPoints} Points",
                                 fontFamily = JetBrainsMono,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 16.sp,
@@ -230,7 +230,7 @@ fun WithdrawalScreen(
                                 accountNumber.length < 6 -> "Enter valid account number."
                                 !FormatUtils.isValidIndianMobile(phone) -> "Enter valid 10-digit phone number."
                                 !FormatUtils.isValidIfsc(ifsc) -> "Enter valid 11-character IFSC code."
-                                requestedPts < settings.minWithdrawalPoints -> "Minimum withdrawal is ${settings.minWithdrawalPoints} pts."
+                                requestedPts < settings.minWithdrawalPoints -> "Minimum withdrawal is ${settings.minWithdrawalPoints} Points."
                                 requestedPts > profile.balancePoints -> "Insufficient available points."
                                 else -> null
                             }
@@ -342,7 +342,7 @@ fun IncomeDetailsScreen(
                             }
                             Column(horizontalAlignment = Alignment.End) {
                                 Text(
-                                    text = "${if (isPositive) "+" else ""}${tx.points} Pts",
+                                    text = "${if (isPositive) "+" else ""}${tx.points} Points",
                                     fontFamily = JetBrainsMono,
                                     fontWeight = FontWeight.Bold,
                                     color = if (isPositive) SuccessEmerald else DangerRose
@@ -408,7 +408,7 @@ fun WithdrawalOrdersScreen(
                         }
                         Spacer(modifier = Modifier.height(6.dp))
                         Text(
-                            "Requested: ${FormatUtils.formatPoints(wd.requestedPoints)} · Fee: ${wd.feePoints} Pts · Payable: ${FormatUtils.formatInrAmount(wd.inrAmount)}",
+                            "Requested: ${FormatUtils.formatPoints(wd.requestedPoints)} · Fee: ${wd.feePoints} Points · Payable: ${FormatUtils.formatInrAmount(wd.inrAmount)}",
                             style = MaterialTheme.typography.bodySmall,
                             color = OceanBlue
                         )

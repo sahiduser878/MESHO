@@ -3,26 +3,28 @@ package com.example.ui.theme
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 
-// Primary Mesgo Task Palette: Deep Sapphire -> Ocean Azure -> Glowing Cyan
-val SapphireDeep = Color(0xFF061A40)
-val SapphirePrimary = Color(0xFF0A2463)
-val RoyalBlue = Color(0xFF0F4C81)
-val OceanBlue = Color(0xFF0284C7)
-val SkyBlue = Color(0xFF38BDF8)
-val SkyMist = Color(0xFFE0F2FE)
-val CyanAccent = Color(0xFF22D3EE)
+// Primary LINKGO Palette: Electric Blue -> Cyan -> Turquoise on Soft Sky Blue
+val SapphireDeep = Color(0xFF071E3D)
+val SapphirePrimary = Color(0xFF0A2E6E)
+val RoyalBlue = Color(0xFF0D52BD)
+val OceanBlue = Color(0xFF0D6EFD)
+val SkyBlue = Color(0xFF00B4F0)
+val SkyMist = Color(0xFFE3F4FF)
+val CyanAccent = Color(0xFF00D4FF)
 val CyanSoft = Color(0xFFCFFAFE)
+val TurquoiseAccent = Color(0xFF14B8A6)
+val TurquoiseSoft = Color(0xFFCCFBF1)
 
 // Neutrals & Glassmorphism Surfaces
-val SurfaceIce = Color(0xFFF0F6FC)
+val SurfaceIce = Color(0xFFEEF7FF)
 val SurfaceWhite = Color(0xFFFFFFFF)
-val GlassWhite = Color(0xEEFFFFFF)
-val GlassWhiteBorder = Color(0x99FFFFFF)
-val GlassTintBlue = Color(0x140284C7)
-val OutlineMist = Color(0xFFD5E3F0)
-val TextPrimary = Color(0xFF0B1F3A)
-val TextSecondary = Color(0xFF47607E)
-val TextMuted = Color(0xFF7A92AD)
+val GlassWhite = Color(0xF5FFFFFF)
+val GlassWhiteBorder = Color(0xB3FFFFFF)
+val GlassTintBlue = Color(0x140D6EFD)
+val OutlineMist = Color(0xFFCDE3F7)
+val TextPrimary = Color(0xFF071E3D)
+val TextSecondary = Color(0xFF426287)
+val TextMuted = Color(0xFF7291B0)
 
 // Status & Reward Semantics
 val SuccessEmerald = Color(0xFF059669)

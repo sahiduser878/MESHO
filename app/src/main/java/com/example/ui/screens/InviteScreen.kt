@@ -103,8 +103,8 @@ fun InviteScreen(
                         .clip(RoundedCornerShape(22.dp))
                 ) {
                     Image(
-                        painter = painterResource(id = R.drawable.img_referral_banner),
-                        contentDescription = "Referral Banner",
+                        painter = painterResource(id = R.drawable.linkgo_referral_banner),
+                        contentDescription = "LINKGO Referral Banner",
                         contentScale = ContentScale.Crop,
                         modifier = Modifier.fillMaxSize()
                     )
@@ -126,12 +126,12 @@ fun InviteScreen(
                             )
                             Spacer(modifier = Modifier.height(8.dp))
                             Text(
-                                text = "Earn With Friends",
-                                style = MaterialTheme.typography.headlineSmall,
+                                text = "INVITE FRIENDS & EARN TOGETHER",
+                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
                                 color = SurfaceWhite
                             )
                             Text(
-                                text = "When a friend earns 300 approved points, you receive ${(300 * settings.referralCommissionPercent) / 100} pts automatically.",
+                                text = "When your directly invited friend earns 300 eligible Points, you receive ${(300 * settings.referralCommissionPercent) / 100} Points automatically.",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = SkyMist
                             )
@@ -214,23 +214,30 @@ fun InviteScreen(
                 }
             }
 
-            // Commission & Promotion Stats
+            // Full-Text Commission & Referral Statistics
             item {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    SmallStatCard(Modifier.weight(1f), "Total Comm.", "$totalComm Pts")
-                    SmallStatCard(Modifier.weight(1f), "Today", "$todayComm Pts")
-                    SmallStatCard(Modifier.weight(1f), "Yesterday", "$yesterdayComm Pts")
-                }
-                Spacer(modifier = Modifier.height(10.dp))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    SmallStatCard(Modifier.weight(1f), "Active Referrals", "${referrals.count { it.active }}")
-                    SmallStatCard(Modifier.weight(1f), "INR Value", FormatUtils.formatInr(totalComm, settings.pointsPerRupee))
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        SmallStatCard(Modifier.weight(1f), "Total Commission Earned", FormatUtils.formatPoints(totalComm))
+                        SmallStatCard(Modifier.weight(1f), "Today's Commission Earned", FormatUtils.formatPoints(todayComm))
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        SmallStatCard(Modifier.weight(1f), "Yesterday's Commission Earned", FormatUtils.formatPoints(yesterdayComm))
+                        SmallStatCard(Modifier.weight(1f), "Total Direct Referrals", "${referrals.size}")
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        SmallStatCard(Modifier.weight(1f), "Active Direct Referrals", "${referrals.count { it.active }}")
+                        SmallStatCard(Modifier.weight(1f), "Approved Commission", FormatUtils.formatInr(totalComm, settings.pointsPerRupee))
+                    }
                 }
             }
 
@@ -297,10 +304,10 @@ fun InviteScreen(
                         ) {
                             Column {
                                 Text("Source: ${com.sourceTransactionId}", fontFamily = JetBrainsMono, fontSize = 11.sp, color = TextPrimary)
-                                Text("${com.sourcePoints} pts × ${com.commissionPercent}% · ${com.dateKey}", style = MaterialTheme.typography.bodySmall, color = TextSecondary)
+                                Text("${com.sourcePoints} Points × ${com.commissionPercent}% · ${com.dateKey}", style = MaterialTheme.typography.bodySmall, color = TextSecondary)
                             }
                             Column(horizontalAlignment = Alignment.End) {
-                                Text("+${com.commissionPoints} Pts", fontFamily = JetBrainsMono, fontWeight = FontWeight.Bold, color = SuccessEmerald)
+                                Text("+${FormatUtils.formatPoints(com.commissionPoints)}", fontFamily = JetBrainsMono, fontWeight = FontWeight.Bold, color = SuccessEmerald)
                                 StatusPill(
                                     label = com.status,
                                     backgroundColor = if (com.status == "CREDITED") SuccessSoft else DangerSoft,

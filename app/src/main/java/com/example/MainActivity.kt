@@ -1,5 +1,6 @@
 package com.example
 
+import android.content.Context
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -21,6 +22,8 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.example.auth.AuthHelper
 import com.example.auth.AuthHelper.authStateFlow
+import com.example.core.NetworkMonitor
+import com.example.core.OfflineConnectionScreen
 import com.example.data.MesgoRepository
 import com.example.ui.screens.AuthScreen
 import com.example.ui.screens.MainShellScreen
@@ -51,8 +54,18 @@ private fun MesgoAppRoot() {
     val auth = remember { Firebase.auth }
     val currentUser by auth.authStateFlow().collectAsStateWithLifecycle(initialValue = auth.currentUser)
 
-    // Show branded splash screen only for unauthenticated visitors before entering AuthScreen
-    var splashDismissed by remember { mutableStateOf(auth.currentUser != null) }
+    val prefs = remember(context) { context.getSharedPreferences("linkgo_prefs", Context.MODE_PRIVATE) }
+    var splashDismissed by remember {
+        mutableStateOf(auth.currentUser != null || prefs.getBoolean("onboarding_done", false))
+    }
+    val markOnboardingDone = {
+        prefs.edit().putBoolean("onboarding_done", true).apply()
+        splashDismissed = true
+    }
+
+    val isOnline by remember(context) { NetworkMonitor.observeConnectivity(context) }
+        .collectAsStateWithLifecycle(initialValue = NetworkMonitor.isConnected(context))
+    var manualOfflineRetry by remember { mutableStateOf(0) }
 
     LaunchedEffect(Unit) {
         if (auth.currentUser == null) {
@@ -60,18 +73,23 @@ private fun MesgoAppRoot() {
                 context = context,
                 credentialManager = credentialManager,
                 scope = scope,
-                onAuthSuccess = { splashDismissed = true },
-                onUnauthenticated = { /* Stay on splash / sign-in */ }
+                onAuthSuccess = { markOnboardingDone() },
+                onUnauthenticated = { /* Stay on onboarding / sign-in */ }
             )
         }
+    }
+
+    if (!isOnline && manualOfflineRetry >= 0) {
+        OfflineConnectionScreen(onRetry = { manualOfflineRetry += 1 })
+        return
     }
 
     val user = currentUser
     if (user == null) {
         if (!splashDismissed) {
-            SplashScreen(onContinue = { splashDismissed = true })
+            SplashScreen(onContinue = { markOnboardingDone() })
         } else {
-            AuthScreen(onAuthSuccess = { splashDismissed = true })
+            AuthScreen(onAuthSuccess = { markOnboardingDone() })
         }
     } else {
         val uid = user.uid

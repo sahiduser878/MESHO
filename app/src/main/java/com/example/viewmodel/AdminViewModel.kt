@@ -152,10 +152,26 @@ class AdminViewModel(
         }
     }
 
+    fun sendUserWarning(userId: String, message: String) {
+        viewModelScope.launch {
+            adminRepo.sendUserWarning(userId, message)
+                .onSuccess { _feedback.value = "Official warning sent to user." }
+                .onFailure { _feedback.value = it.message ?: "Failed to send warning." }
+        }
+    }
+
+    fun clearUserWarning(userId: String) {
+        viewModelScope.launch {
+            adminRepo.clearUserWarning(userId)
+                .onSuccess { _feedback.value = "Active warning cleared." }
+                .onFailure { _feedback.value = it.message ?: "Failed to clear warning." }
+        }
+    }
+
     fun adjustUserBalance(userId: String, deltaPoints: Long, note: String) {
         viewModelScope.launch {
             adminRepo.adjustUserBalance(userId, deltaPoints, note)
-                .onSuccess { _feedback.value = "Balance adjusted by $deltaPoints pts." }
+                .onSuccess { _feedback.value = "Balance adjusted by $deltaPoints Points." }
                 .onFailure { _feedback.value = it.message ?: "Adjustment failed." }
         }
     }
@@ -186,9 +202,16 @@ class AdminViewModel(
         }
     }
 
-    fun saveBanner(placement: String, title: String, subtitle: String, imageUrl: String, active: Boolean) {
+    fun saveBanner(
+        placement: String,
+        title: String,
+        subtitle: String,
+        imageUrl: String,
+        linkUrl: String = "",
+        active: Boolean = true
+    ) {
         viewModelScope.launch {
-            adminRepo.saveBanner(placement, title, subtitle, imageUrl, active)
+            adminRepo.saveBanner(placement, title, subtitle, imageUrl, linkUrl, active)
                 .onSuccess { _feedback.value = "$placement banner saved." }
                 .onFailure { _feedback.value = it.message ?: "Failed to save banner." }
         }

@@ -24,6 +24,7 @@ import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.AccountBalance
 import androidx.compose.material.icons.filled.AdminPanelSettings
 import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material.icons.filled.LockReset
 import androidx.compose.material.icons.filled.ReceiptLong
 import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.Translate
@@ -97,6 +98,7 @@ fun AccountScreen(
     var showLogoutDialog by remember { mutableStateOf(false) }
     var showLanguageDialog by remember { mutableStateOf(false) }
     var showSecurityDialog by remember { mutableStateOf(false) }
+    var showPasswordDialog by remember { mutableStateOf(false) }
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -178,14 +180,14 @@ fun AccountScreen(
                                 Text(s.accountBalance, style = MaterialTheme.typography.bodySmall, color = SkyMist)
                                 Spacer(modifier = Modifier.height(4.dp))
                                 Text(
-                                    text = if (showBalance) FormatUtils.formatPoints(profile.balancePoints) else "•••••• Pts",
+                                    text = if (showBalance) FormatUtils.formatPoints(profile.balancePoints) else "•••••• Points",
                                     fontFamily = JetBrainsMono,
                                     fontWeight = FontWeight.ExtraBold,
                                     fontSize = 24.sp,
                                     color = SurfaceWhite
                                 )
                                 Text(
-                                    text = if (showBalance) "≈ ${FormatUtils.formatInr(profile.balancePoints, settings.pointsPerRupee)} (${settings.pointsPerRupee} Pts = ₹1)"
+                                    text = if (showBalance) "≈ ${FormatUtils.formatInr(profile.balancePoints, settings.pointsPerRupee)} (${settings.pointsPerRupee} Points = ₹1)"
                                     else "Balance hidden",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = CyanAccent
@@ -214,9 +216,10 @@ fun AccountScreen(
                 modifier = Modifier.padding(horizontal = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                AccountMenuItem(Icons.Filled.AccountBalance, s.withdraw, "Min ${settings.minWithdrawalPoints} pts (₹${settings.minWithdrawalPoints / settings.pointsPerRupee})", OceanBlue, SkyMist, onOpenWithdraw, "menu_withdraw")
+                AccountMenuItem(Icons.Filled.AccountBalance, s.withdraw, "Min ${settings.minWithdrawalPoints} Points (₹${settings.minWithdrawalPoints / settings.pointsPerRupee})", OceanBlue, SkyMist, onOpenWithdraw, "menu_withdraw")
                 AccountMenuItem(Icons.Filled.ReceiptLong, s.incomeDetails, "Complete points ledger", SuccessEmerald, SuccessSoft, onOpenIncomeDetails, "menu_income_details")
                 AccountMenuItem(Icons.Filled.Wallet, s.withdrawalOrders, "Track payout requests", OceanBlue, SkyMist, onOpenWithdrawalOrders, "menu_withdrawal_orders")
+                AccountMenuItem(Icons.Filled.LockReset, "Password Change", profile.email.ifBlank { "Manage Google account password" }, OceanBlue, SkyMist, { showPasswordDialog = true }, "menu_password_change")
                 AccountMenuItem(Icons.Filled.Security, s.accountSecurity, "Managed securely via Google Sign-In", OceanBlue, SkyMist, { showSecurityDialog = true }, "menu_security")
                 AccountMenuItem(Icons.Filled.Translate, s.languageSetting, AppLanguage.fromCode(profile.preferredLanguage).nativeLabel, OceanBlue, SkyMist, { showLanguageDialog = true }, "menu_language")
                 if (isAdmin) {
@@ -281,6 +284,36 @@ fun AccountScreen(
             },
             confirmButton = {
                 TextButton(onClick = { showLanguageDialog = false }) { Text(s.cancel) }
+            }
+        )
+    }
+
+    if (showPasswordDialog) {
+        AlertDialog(
+            onDismissRequest = { showPasswordDialog = false },
+            containerColor = SurfaceWhite,
+            title = { Text("Password Change") },
+            text = {
+                Text(
+                    "Your account (${profile.email.ifBlank { "Google Account" }}) uses Google Sign-In, so LinkGo Task does not store your password or send custom password-reset emails.\n\nTap below to safely change your password directly in Google Account Security.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = TextSecondary
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        showPasswordDialog = false
+                        if (!FormatUtils.openSafeUrl(context, "https://myaccount.google.com/security")) {
+                            onNotice("Could not open Google Account settings.")
+                        }
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = OceanBlue),
+                    modifier = Modifier.testTag("open_google_password_button")
+                ) { Text("Open Google Security") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showPasswordDialog = false }) { Text(s.cancel) }
             }
         )
     }

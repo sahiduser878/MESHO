@@ -1,0 +1,1335 @@
+LINKGO — COMPLETE FINAL DEVELOPMENT & REDESIGN PROMPT
+
+Premium Task, Rewards, Referral & Admin Management Platform
+
+Build a complete, functional, production-ready mobile-first web application named LINKGO.
+
+This is an upgrade and complete visual redesign of the previously described MESGO TASK project.
+
+Follow all supplied screenshots for layout inspiration, especially:
+
+- Home dashboard.
+- Task cards.
+- Registration page.
+- Full attendance calendar.
+- 28-day reward milestone list.
+- Referral promotion.
+- Account and withdrawal pages.
+
+Do not copy the old MESGO branding. Everything must use LINKGO branding.
+
+==================================================
+
+1. BRANDING & VISUAL IDENTITY
+
+==================================================
+
+App name: LINKGO
+
+Tagline: Complete Tasks. Earn Points. Grow Together.
+
+Create an original logo that visually matches the LINKGO name.
+
+Logo direction:
+
+- Modern connected-link symbol.
+- Blue and cyan gradient.
+- Premium glossy finish.
+- White and navy typography.
+- Clean recognizable app icon.
+- No unnecessary decorative elements.
+
+Color palette:
+
+- Primary: Electric Blue.
+- Secondary: Cyan.
+- Accent: Turquoise.
+- Background: Soft sky blue.
+- Cards: White and translucent glass.
+- Text: Deep Navy.
+
+Design requirements:
+
+- Premium glassmorphism.
+- Modern typography.
+- Beautiful card hierarchy.
+- Rounded corners.
+- Soft shadows.
+- Smooth gradient buttons.
+- Clean professional icons.
+- Subtle animated backgrounds.
+- Consistent spacing.
+- No cheap-looking graphics.
+
+Animations must be smooth and optimized for Android phones.
+
+Use lightweight CSS animations, transitions and appropriate loading skeletons. Avoid excessive animations that slow down the app.
+
+==================================================
+
+2. APP OPENING — FIVE-SCREEN PLATFORM OVERVIEW
+
+==================================================
+
+When the application opens for the first time, show a premium five-screen onboarding experience.
+
+Screen 1 — Welcome to LINKGO
+
+- Large LINKGO logo.
+- Beautiful animated background.
+- Introduction to the platform.
+- Heading: Welcome to LINKGO.
+- Description: Your daily task and rewards platform.
+
+Screen 2 — Complete Tasks
+
+- Attractive task illustration.
+- Explain daily assigned links.
+- Explain task verification.
+- Explain how approved rewards work.
+
+Screen 3 — Earn Rewards
+
+- Wallet and reward illustration.
+- Explain Points.
+- Explain 60 Points = ₹1.
+- Explain transaction history.
+
+Screen 4 — Invite Friends
+
+- Premium referral illustration.
+- Explain invitation links.
+- Explain eligible 10% direct referral commission.
+
+Screen 5 — Daily Attendance
+
+- Beautiful calendar illustration.
+- Explain 40 approved tasks.
+- Explain 120 Points attendance reward.
+- Explain 28-day milestone rewards.
+
+Navigation:
+
+- Skip.
+- Previous.
+- Next.
+- Get Started.
+
+Use five attractive original illustrations with matching LINKGO branding.
+
+Save onboarding completion so returning users do not see it every time.
+
+==================================================
+
+3. REGISTRATION & LOGIN
+
+==================================================
+
+Rebuild the registration and login pages properly.
+
+Use the supplied registration screenshot as the main design reference.
+
+Registration fields
+
+1. Mobile Number.
+2. Password.
+3. Confirm Password.
+4. Captcha.
+5. Invitation Code (optional).
+6. Privacy Policy acceptance.
+
+Buttons:
+
+- Register.
+- Already have an account? Login Now.
+
+Design:
+
+- LINKGO logo at top.
+- Beautiful blue illustrated background.
+- Large white rounded registration card.
+- Elegant input fields.
+- Professional icons.
+- Show/hide password.
+- Attractive gradient Register button.
+
+Login
+
+Fields:
+
+- Mobile Number.
+- Password.
+
+Features:
+
+- Login.
+- Forgot Password.
+- Show/Hide Password.
+- Secure authentication.
+- Remember session.
+
+Admin and normal users must be authenticated using secure server-side role-based permissions.
+
+The initial admin account must be provisioned using the owner's supplied credentials through secure server-side environment configuration. Do not hardcode the password into frontend files. Force a password change on first admin login.
+
+==================================================
+
+4. FIRST LOGIN PROMOTIONAL POPUP
+
+==================================================
+
+After first registration or first login, show a premium promotional popup.
+
+Contents:
+
+- Admin-controlled banner.
+- Attractive headline.
+- Promotional description.
+- Optional reward information.
+- Continue button.
+- Close button.
+
+Admin can update the banner image URL and destination link.
+
+Popup must be responsive and visually attractive.
+
+==================================================
+
+5. HOME DASHBOARD — COMPLETE REDESIGN
+
+==================================================
+
+The home page must look significantly better than the old MESGO dashboard.
+
+A. Top statistics section
+
+Remove the three separate large statistic cards from the old design.
+
+Create one full-width white rounded statistics panel.
+
+Inside it, display three horizontally aligned columns:
+
+1. Account Balance.
+2. Today's Earnings.
+3. Today's Promotion.
+
+Separate the three columns using thin vertical divider lines.
+
+Each column should contain:
+
+- Large number.
+- Full readable label.
+- Small suitable icon.
+
+Do not use abbreviations such as Pts.
+
+Always display the word Points.
+
+On narrow mobile screens, maintain proper spacing and prevent text overflow.
+
+B. Withdrawal activity ticker
+
+Directly underneath the statistics panel, create a continuously scrolling withdrawal activity board.
+
+Example:
+
+- User 1024 withdrew ₹200 on 18/12/2026.
+- User 2056 withdrew ₹100 on 18/12/2026.
+
+Use genuine completed withdrawal records only.
+
+Use masked user identifiers and actual transaction timestamps.
+
+Ticker must:
+
+- Animate smoothly.
+- Pause when appropriate.
+- Update when new verified records are available.
+- Never display fabricated transactions.
+
+C. Main promotional banner
+
+Redesign the promotional banner completely.
+
+Old banner graphics must not be reused.
+
+Create a premium, attractive LINKGO promotional banner with:
+
+- LINKGO logo.
+- Attractive reward illustrations.
+- Modern 3D-style graphics.
+- Bright blue and cyan gradients.
+- Large readable headline.
+- Short promotional description.
+- Smooth entrance animation.
+
+Use proper landscape banner proportions.
+
+Banner must not look flat, empty or lifeless.
+
+Admin can update the banner instantly by providing an image URL.
+
+Admin controls:
+
+- Banner image URL.
+- Banner destination URL.
+- Banner title.
+- Banner description.
+- Active/inactive.
+- Display position.
+- Schedule.
+
+The banner should update live without requiring an app rebuild.
+
+D. Home sections
+
+Organize the remaining sections vertically, one after another, in separate premium cards.
+
+Section 1: Task Center.
+
+Section 2: Daily Attendance.
+
+Section 3: Invite Friends.
+
+Section 4: LINKGO Challenge.
+
+Section 5: Promotion Dashboard.
+
+Section 6: Customer Support.
+
+Every section must have:
+
+- Suitable icon.
+- Heading.
+- Short description.
+- Relevant statistics.
+- Open button.
+
+Do not crowd everything into one screen.
+
+==================================================
+
+6. TASK CENTER — PRESERVE FUNCTIONALITY, UPGRADE GRAPHICS
+
+==================================================
+
+Keep the previously defined task functionality.
+
+Redesign the cards with:
+
+- Task logo.
+- Task title.
+- Task ID.
+- Reward Points.
+- Short description.
+- Start Task button.
+- Status badge.
+
+Daily availability: Up to 100 assigned links per user.
+
+Admin manually manages and assigns links.
+
+Task completion
+
+1. User opens the assigned task.
+2. Completes the legitimate activity.
+3. Returns to LINKGO.
+4. Uploads proof screenshot where required.
+5. Submits for verification.
+6. Admin reviews proof.
+7. Approved reward is credited automatically.
+
+Task statuses:
+
+- Available.
+- In Progress.
+- Pending Verification.
+- Approved.
+- Rejected.
+- Expired.
+
+Each task must have a unique ID.
+
+One task must not be rewarded more than once.
+
+Admin task controls
+
+Admin can:
+
+- Add task links.
+- Edit task links.
+- Delete tasks.
+- Upload logos.
+- Set reward Points.
+- Assign tasks to selected users.
+- Assign tasks to all eligible users.
+- Set task availability.
+- Publish or unpublish tasks.
+- View completion statistics.
+
+Support at least 100 task records per user per day, with configurable limits.
+
+Keep all legitimate existing task functionality.
+
+==================================================
+
+7. DAILY ATTENDANCE — FULL CALENDAR DESIGN
+
+==================================================
+
+This feature must closely follow the new attendance screenshots.
+
+Do not create a simple list instead of a calendar.
+
+Create a complete monthly calendar.
+
+Calendar interface
+
+At the top:
+
+- Large animated calendar icon.
+- Heading: Daily Attendance.
+- Text: Signed in for X days this month.
+
+Below:
+
+- Month and year.
+- Previous month.
+- Next month.
+- Seven weekday columns.
+- Full date grid.
+- Current date highlight.
+- Completed date highlight.
+- Incomplete date styling.
+
+Calendar colors
+
+Completed date:
+
+- Filled blue background.
+- White or blue checkmark.
+
+Incomplete date:
+
+- White background.
+- Thin cyan border.
+
+Future date:
+
+- Muted appearance.
+
+Every date must represent the actual attendance status.
+
+Attendance eligibility
+
+A user must complete 40 approved link tasks in a single reward day.
+
+When the user reaches 40 approved tasks:
+
+- Attendance becomes eligible.
+- Sign In Now button becomes active.
+- User can claim 120 Points.
+- A successful claim marks that calendar date as completed.
+
+If the user has completed fewer than 40 approved tasks:
+
+- The date remains unfilled.
+- Claim button remains disabled.
+- Show remaining tasks.
+
+Example:
+
+Approved tasks: 32/40
+
+Remaining tasks: 8
+
+Attendance reward: 120 Points.
+
+Attendance claim rules
+
+- One claim per user per reward day.
+- No duplicate claims.
+- Server-side eligibility verification.
+- Server-side reward calculation.
+- Permanent attendance history.
+- Automatic daily reset at 4:00 AM IST.
+
+28-DAY MILESTONE REWARDS
+
+Reproduce the supplied milestone screenshot.
+
+Create six milestone cards:
+
+Milestone| Reward
+1 Day| 500 Points
+3 Days| 1,000 Points
+7 Days| 2,500 Points
+14 Days| 3,000 Points
+21 Days| 4,000 Points
+28 Days| 5,000 Points
+
+These are separate milestone bonuses, not replacements for the daily 120 Points attendance reward.
+
+Display:
+
+- Milestone day.
+- Reward Points.
+- Progress.
+- Reached / Not Reached / Claimed status.
+
+Milestone rewards must be credited only once per qualifying attendance cycle.
+
+Admin can configure milestone rewards.
+
+==================================================
+
+8. LINKGO CHALLENGE — REPLACE OLD MINI GAME
+
+==================================================
+
+Completely replace the previous Mini Game design.
+
+Create a new premium section called:
+
+LINKGO CHALLENGE
+
+Design:
+
+- Attractive gaming banner.
+- Premium game icon.
+- Animated timer.
+- Participants counter.
+- Reward information.
+- Rules and Policy button.
+
+Challenge schedule
+
+- Opens: 4:00 AM IST.
+- Closes: 4:00 PM IST.
+- Daily result publication: 4:00 PM IST.
+
+Entry and rewards
+
+Build a free-entry skill-based challenge.
+
+Do not deduct 120 Points from users to enter a pooled random-winner prize.
+
+Instead:
+
+- Show the number of participants.
+- Show a sponsor/admin-funded fixed reward pool.
+- Show the maximum reward before participation.
+- Display transparent eligibility and scoring rules.
+- Use skill-based scoring.
+- Award rewards according to published rules.
+- Record all results in the database.
+
+The reward pool must never be calculated from users' paid entries.
+
+Timer
+
+Display a live countdown.
+
+Before opening:
+
+- Show time until 4:00 AM.
+
+During the challenge:
+
+- Show time remaining until 4:00 PM.
+
+After closing:
+
+- Show Result Processing.
+- Publish verified results.
+
+If there are no participants, display No Participants and retain the allocated promotional reward budget for the next eligible challenge. Do not create a fictitious winner.
+
+Challenge history
+
+Display:
+
+- Date.
+- Participants.
+- Winner or top-ranked players.
+- Reward Points.
+- Result status.
+
+Rules & Policy
+
+Create a separate readable page explaining:
+
+- Entry eligibility.
+- Challenge timing.
+- Scoring.
+- Reward source.
+- Winner determination.
+- Disqualification rules.
+- Result publication.
+- Dispute process.
+
+==================================================
+
+9. REFERRAL SYSTEM — NEW PREMIUM DESIGN
+
+==================================================
+
+Redesign the referral page and promotional banner.
+
+Use:
+
+- Attractive 3D friend illustrations.
+- LINKGO branding.
+- Blue and cyan background.
+- Premium commission infographic.
+- Smooth animated elements.
+
+Heading:
+
+INVITE FRIENDS & EARN TOGETHER
+
+Show the commission calculation clearly.
+
+Direct Referral Commission: 10%.
+
+Example:
+If your directly invited friend earns 300 eligible Points, you receive 30 Points.
+
+Only approved eligible task earnings count.
+
+No second-level recruitment commissions.
+
+Referral information
+
+Display:
+
+- Personal Referral Link.
+- Six-character Invitation Code.
+- Copy Link.
+- Copy Code.
+- Share on WhatsApp.
+- Share on Telegram.
+- Share on Facebook.
+
+Statistics section
+
+Place this below the referral banner and referral link.
+
+Use full text instead of abbreviated labels.
+
+Statistics:
+
+- Total Commission Earned.
+- Today's Commission Earned.
+- Yesterday's Commission Earned.
+- Total Direct Referrals.
+- Active Direct Referrals.
+- Pending Commission.
+- Approved Commission.
+
+Every statistic must be connected to real database records.
+
+Referral history
+
+Display:
+
+- Referred User ID.
+- Registration Date.
+- Eligible Earnings.
+- Commission Earned.
+- Commission Status.
+
+Admin controls all referral settings.
+
+==================================================
+
+10. PROMOTION DASHBOARD
+
+==================================================
+
+Create a separate promotion dashboard.
+
+Display large readable statistics:
+
+1. Total Promotion Points.
+2. Total Active Users.
+3. Total Commission Earned.
+4. Today's Commission Earned.
+5. Yesterday's Commission Earned.
+6. Total Direct Referrals.
+
+Use professional charts and graphs.
+
+Provide:
+
+- Daily commission chart.
+- Monthly commission chart.
+- Referral activity chart.
+- User growth chart.
+
+All values must be based on real data.
+
+==================================================
+
+11. CUSTOMER SUPPORT
+
+==================================================
+
+Create a premium customer support section.
+
+Cards:
+
+- LINKGO Official Telegram Channel.
+- LINKGO Community Group.
+- Customer Support.
+
+Each card:
+
+- Icon.
+- Full title.
+- Short description.
+- Join Now button.
+
+Admin can update all destination links.
+
+Include:
+
+- FAQ.
+- Support tickets.
+- Ticket history.
+- Admin replies.
+
+==================================================
+
+12. ACCOUNT PAGE
+
+==================================================
+
+Reproduce the account layout from the supplied screenshot, but use LINKGO branding.
+
+Top profile area:
+
+- LINKGO logo.
+- User ID.
+- Invitation Code.
+- Copy Code button.
+
+Account Balance
+
+Show a large gradient balance panel.
+
+Display:
+
+- Available Points.
+- INR Equivalent.
+- Visibility icon.
+
+Conversion:
+60 Points = ₹1.
+
+Example:
+12,000 Points = ₹200.
+
+Below the balance, show separate premium menu cards:
+
+1. Withdraw.
+2. Income Details.
+3. Withdrawal Orders.
+4. Change Password.
+5. Language Settings.
+6. Logout.
+
+Use appropriate icons and right-arrow indicators.
+
+==================================================
+
+13. WITHDRAWAL SYSTEM
+
+==================================================
+
+Keep the previously specified bank withdrawal system.
+
+Minimum withdrawal:
+12,000 Points = ₹200.
+
+Withdrawal fee:
+200 Points.
+
+Show the fee before confirmation.
+
+Fields:
+
+- Bank Name.
+- Account Holder Name.
+- Account Number.
+- Phone Number.
+- IFSC Code.
+- Withdrawal Amount.
+- Password Confirmation.
+
+Requirements:
+
+- Validate bank information.
+- Check available balance.
+- Check minimum withdrawal.
+- Prevent duplicate requests.
+- Create unique withdrawal ID.
+- Show Pending, Approved, Rejected and Paid statuses.
+- Admin processes withdrawals manually.
+- Show final payable amount.
+
+Never expose bank information to unauthorized users.
+
+==================================================
+
+14. INCOME DETAILS
+
+==================================================
+
+Create a detailed transaction page.
+
+Display:
+
+- Transaction UID.
+- Task UID.
+- Task Name.
+- Date.
+- Reward Points.
+- Transaction Type.
+- Approval Status.
+
+Filters:
+
+- Today.
+- Yesterday.
+- Last 7 Days.
+- This Month.
+- All History.
+
+Include pagination.
+
+==================================================
+
+15. WITHDRAWAL HISTORY
+
+==================================================
+
+Display:
+
+- Withdrawal ID.
+- Requested Points.
+- INR Value.
+- Withdrawal Fee.
+- Final Amount.
+- Date.
+- Bank Transfer Status.
+- Admin Remarks.
+
+Use clear status badges.
+
+==================================================
+
+16. CHANGE PASSWORD
+
+==================================================
+
+Use the supplied screenshot as the reference.
+
+Fields:
+
+- Original Password.
+- New Password.
+- Confirm New Password.
+
+Buttons:
+
+- Show/Hide Password.
+- Save Changes.
+
+Requirements:
+
+- Validate original password.
+- Validate new password.
+- Confirm password match.
+- Secure password update.
+- Display success/error feedback.
+
+Admin password resets must use secure authentication reset procedures.
+
+==================================================
+
+17. LANGUAGE SETTINGS
+
+==================================================
+
+Add:
+
+- English.
+- Hindi.
+- Bengali.
+- Additional language support through localization files.
+
+All page labels, menus, buttons, messages, notifications and account pages must support translations.
+
+==================================================
+
+18. BOTTOM NAVIGATION
+
+==================================================
+
+Create a modern fixed bottom navigation bar.
+
+Sections:
+
+- Home.
+- Tasks.
+- Invite.
+- Challenge.
+- Account.
+
+Use premium icons.
+
+Requirements:
+
+- Active icon highlight.
+- Smooth navigation.
+- Clean background.
+- No excessive shadows.
+- No blue click ripple.
+- Keep navigation responsive.
+
+Attendance, Promotion and Support remain accessible from Home and their respective sections.
+
+==================================================
+
+19. INTERNAL NAVIGATION & BACK BUTTON
+
+==================================================
+
+Implement proper single-page navigation.
+
+Critical requirement:
+
+When a user opens an option inside the app and presses the Android back button:
+
+- Return to the previous app page.
+- Do not exit the entire app.
+- Preserve previous page state.
+- Preserve scroll position where possible.
+
+Use browser history and the popstate event correctly.
+
+Only exit or navigate away from the app when the user is actually on the main page and confirms if required.
+
+==================================================
+
+20. NETWORK MONITORING & AUTOMATIC REFRESH
+
+==================================================
+
+Implement a network connection monitor.
+
+When the internet disconnects:
+
+- Show a LINKGO-branded connection screen.
+- Display a connection-lost icon.
+- Display a Reload button.
+- Explain that an internet connection is required.
+- Do not display a fake dashboard.
+- Do not erase existing data.
+
+When the internet returns:
+
+- Automatically attempt to reconnect.
+- Refresh authorized live data.
+- Update task statuses.
+- Update wallet information.
+- Update banners.
+- Update timers.
+- Display a successful reconnection message.
+
+The app must not use a blank screen as its offline interface.
+
+Automatic daily refresh
+
+Daily reward-day boundary:
+4:00 AM IST.
+
+At this time:
+
+- Reset daily task counters.
+- Reset daily attendance eligibility.
+- Refresh daily statistics.
+- Load the new task schedule.
+- Start the new challenge schedule.
+- Preserve all previous records.
+
+Use server-authoritative IST time, not the device clock alone.
+
+==================================================
+
+21. COMPLETE ADMIN PANEL
+
+==================================================
+
+Create a separate professional admin dashboard.
+
+Admin authentication must be secure.
+
+A. Admin Overview
+
+Show statistic cards:
+
+- Total Registered Users.
+- Total Active Users.
+- Today's New Registrations.
+- Total Approved Task Submissions.
+- Pending Task Submissions.
+- Rejected Task Submissions.
+- Total Points Issued.
+- Pending Withdrawals.
+- Completed Withdrawals.
+- Total Referral Commission.
+- Total Promotion Points.
+
+B. ADMIN CHARTS
+
+Add professional interactive charts:
+
+1. Daily Registration Chart.
+2. Monthly User Growth Chart.
+3. Task Completion Chart.
+4. Daily Point Distribution Chart.
+5. Withdrawal Chart.
+6. Referral Commission Chart.
+7. Active User Chart.
+
+Use real Firestore data.
+
+Add date filters.
+
+C. USER MANAGEMENT
+
+Admin can:
+
+- View all users.
+- Search by User ID.
+- Search by mobile number.
+- View account information.
+- View balances.
+- View task history.
+- View attendance history.
+- View referral history.
+- Suspend/reactivate users.
+- Initiate secure password resets.
+
+D. MANUAL POINT ADJUSTMENT
+
+This feature is mandatory.
+
+Admin can add or deduct Points from a user.
+
+Fields:
+
+- User ID.
+- Adjustment Type: Add or Deduct.
+- Points Amount.
+- Reason (required).
+
+Rules:
+
+- Reason cannot be empty.
+- Points amount must be valid.
+- Deduction cannot exceed the permitted balance.
+- Admin must confirm the adjustment.
+- Every adjustment must create a permanent transaction record.
+- Record admin ID, timestamp and reason.
+- No adjustment without a reason.
+
+Example:
+
+User ID: 1024
+
+Adjustment: Add
+
+Points: 500
+
+Reason: Approved promotional reward.
+
+E. TASK MANAGEMENT
+
+Admin can manually add unlimited task records within configured system limits.
+
+Fields:
+
+- Task ID.
+- Task Title.
+- Logo URL.
+- Task URL.
+- Description.
+- Reward Points.
+- Assigned User.
+- Start Date.
+- Expiry Date.
+- Status.
+
+Admin can:
+
+- Create.
+- Edit.
+- Delete.
+- Assign.
+- Publish.
+- Unpublish.
+- Schedule.
+
+F. PROOF VERIFICATION
+
+Admin can:
+
+- View screenshot proofs.
+- Open image previews.
+- Inspect task ID.
+- Inspect user ID.
+- Approve.
+- Reject.
+- Write rejection reason.
+
+Approved tasks must trigger exactly one verified reward transaction.
+
+G. WITHDRAWAL MANAGEMENT
+
+Admin can:
+
+- View pending requests.
+- Inspect payment details securely.
+- Approve.
+- Reject.
+- Mark paid.
+- Add payment reference.
+- View complete history.
+
+H. LIVE BANNER MANAGEMENT
+
+Admin can change every promotional banner using a URL.
+
+Fields:
+
+- Banner Name.
+- Image URL.
+- Click Destination URL.
+- Heading.
+- Description.
+- Position.
+- Active Status.
+
+Admin can instantly update:
+
+- Home banner.
+- Referral banner.
+- Challenge banner.
+- Login promotional banner.
+- First-login popup.
+- Announcement banner.
+
+All banners should refresh automatically for authenticated users.
+
+Validate image URLs and use secure HTTPS sources.
+
+I. REFERRAL SETTINGS
+
+Admin can:
+
+- Enable/disable referrals.
+- Change direct commission percentage.
+- Set commission limits.
+- Inspect commission transactions.
+- Reverse invalid commissions with a recorded reason.
+
+J. ATTENDANCE SETTINGS
+
+Admin can change:
+
+- Required approved tasks.
+- Daily reward Points.
+- Milestone reward Points.
+- Attendance eligibility.
+- Attendance cycle.
+- Daily reset time.
+
+K. CHALLENGE MANAGEMENT
+
+Admin can:
+
+- Configure opening and closing times.
+- Configure skill-based game rules.
+- Set a fixed promotional reward budget.
+- Publish challenge announcements.
+- View participants.
+- Verify results.
+- Publish results.
+
+No paid-entry pooled random-winner mechanism.
+
+L. APP SETTINGS
+
+Manage:
+
+- Point conversion.
+- Minimum withdrawal.
+- Withdrawal fee.
+- Task limits.
+- Task reward defaults.
+- Daily attendance rules.
+- Referral percentage.
+- Language settings.
+- Support links.
+- Maintenance mode.
+- Promotional content.
+
+M. ADMIN AUDIT LOGS
+
+Record every important admin action.
+
+Fields:
+
+- Admin ID.
+- Action.
+- User ID.
+- Old Value.
+- New Value.
+- Reason.
+- Timestamp.
+
+==================================================
+
+22. FIREBASE BACKEND
+
+==================================================
+
+Use Firebase for real functionality.
+
+Technology:
+
+- Firebase Authentication.
+- Cloud Firestore.
+- Firebase Storage.
+- Firebase Cloud Functions.
+- Firestore Security Rules.
+- Firebase App Check.
+
+Create collections:
+
+1. users
+2. adminRoles
+3. tasks
+4. taskAssignments
+5. taskSubmissions
+6. pointTransactions
+7. withdrawals
+8. referrals
+9. referralCommissions
+10. attendance
+11. attendanceMilestones
+12. challenges
+13. challengeParticipants
+14. challengeResults
+15. banners
+16. announcements
+17. supportTickets
+18. appSettings
+19. adminAuditLogs
+
+All balances must be calculated and updated through secure backend transactions.
+
+Never trust client-side point values.
+
+==================================================
+
+23. SECURITY & RELIABILITY
+
+==================================================
+
+Implement:
+
+- Secure user authentication.
+- Server-side admin authorization.
+- Firestore security rules.
+- Storage security rules.
+- Secure image uploads.
+- Duplicate reward prevention.
+- Duplicate task prevention.
+- Referral fraud detection.
+- Withdrawal validation.
+- Rate limiting.
+- Audit logs.
+- Secure password reset.
+- Server-side time validation.
+- Transaction consistency.
+- Input validation.
+- Error handling.
+
+Do not store passwords in plain text.
+
+Do not put admin credentials in frontend code.
+
+==================================================
+
+24. FINAL QUALITY REQUIREMENTS
+
+==================================================
+
+The final LINKGO application must have:
+
+- Premium original branding.
+- Five-screen onboarding.
+- Beautiful registration and login.
+- Redesigned home dashboard.
+- Full-width statistics panel.
+- Live withdrawal activity ticker.
+- Attractive dynamic banners.
+- Functional task management.
+- Screenshot proof verification.
+- Full monthly attendance calendar.
+- 28-day milestone rewards.
+- LINKGO Challenge.
+- Referral system.
+- Promotion dashboard.
+- Customer support.
+- Account dashboard.
+- Withdrawal system.
+- Income history.
+- Withdrawal history.
+- Change password.
+- Multilingual support.
+- Responsive bottom navigation.
+- Internal Android back navigation.
+- Network monitoring.
+- Automatic 4 AM reset.
+- Complete admin panel.
+- Admin charts.
+- Manual Points adjustment with mandatory reason.
+- Live banner management.
+- Real Firebase database.
+
+FINAL INSTRUCTION
+
+Build LINKGO as a complete working application, not just a visual prototype.
+
+Preserve the functionality already defined in the earlier project specification, but apply the new LINKGO branding, improved graphics, revised attendance rules, updated challenge system and new navigation design.
+
+First build the complete UI, then connect Firebase, then implement all business logic, then test user and admin workflows.
+
+Test the following complete flow:
+
+Registration → Login → Home → Open Task → Complete Task → Upload Proof → Admin Approval → Points Credit → Attendance Eligibility → Claim 120 Points → Referral Commission → Withdrawal Request → Admin Payment Approval.
+
+Also test:
+
+Admin Login → Dashboard Charts → Add Task → Publish Banner → Review Proof → Add/Deduct Points with Reason → Manage Withdrawal → Update Settings.
+
+No dead buttons, no fake transactions, no hardcoded demo balances and no unfinished pages.
+
+Deliver the complete source code, Firebase setup instructions, security rules and deployment instructions.
+
+The final result must feel like a premium, polished, modern Android application named LINKGO.

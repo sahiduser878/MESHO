@@ -12,25 +12,29 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Assignment
 import androidx.compose.material.icons.filled.AccountCircle
-import androidx.compose.material.icons.filled.Games
 import androidx.compose.material.icons.filled.GroupAdd
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -68,6 +72,7 @@ import com.example.data.AdminRepository
 import com.example.ui.theme.GradientPrimaryButton
 import com.example.ui.theme.OceanBlue
 import com.example.ui.theme.SapphirePrimary
+import com.example.ui.theme.OutlineMist
 import com.example.ui.theme.SkyMist
 import com.example.ui.theme.SurfaceIce
 import com.example.ui.theme.SurfaceWhite
@@ -83,13 +88,13 @@ private enum class MainTab(val testTag: String, val icon: ImageVector) {
     HOME("nav_home", Icons.Filled.Home),
     TASKS("nav_tasks", Icons.AutoMirrored.Filled.Assignment),
     INVITE("nav_invite", Icons.Filled.GroupAdd),
-    GAME("nav_game", Icons.Filled.Games),
     ACCOUNT("nav_account", Icons.Filled.AccountCircle)
 }
 
 private enum class SubRoute {
     NONE,
     CALENDAR,
+    PROMOTION,
     SUPPORT,
     WITHDRAW,
     INCOME_DETAILS,
@@ -116,7 +121,6 @@ fun MainShellScreen(
     val banners by mesgoViewModel.banners.collectAsStateWithLifecycle()
     val announcements by mesgoViewModel.announcements.collectAsStateWithLifecycle()
     val tickets by mesgoViewModel.supportTickets.collectAsStateWithLifecycle()
-    val gameScores by mesgoViewModel.gameScores.collectAsStateWithLifecycle()
     val isBusy by mesgoViewModel.isBusy.collectAsStateWithLifecycle()
     val statusMessage by mesgoViewModel.statusMessage.collectAsStateWithLifecycle()
     val errorMessage by mesgoViewModel.errorMessage.collectAsStateWithLifecycle()
@@ -150,17 +154,6 @@ fun MainShellScreen(
                 return
             }
 
-            if (!profile.profileCompleted && !isAdmin) {
-                OnboardingScreen(
-                    isBusy = isBusy,
-                    errorMessage = errorMessage,
-                    onComplete = { mobile, invite, privacy, lang ->
-                        mesgoViewModel.completeOnboarding(mobile, invite, privacy, lang)
-                    }
-                )
-                return
-            }
-
             val language = AppLanguage.fromCode(profile.preferredLanguage)
             val strings = remember(language) { stringsFor(language) }
 
@@ -168,11 +161,14 @@ fun MainShellScreen(
                 var selectedTab by remember { mutableStateOf(MainTab.HOME) }
                 var subRoute by remember { mutableStateOf(SubRoute.NONE) }
                 var tasksInitialTab by remember { mutableStateOf("WEBSITE") }
+                var showMaintenanceDialog by remember { mutableStateOf(false) }
+                var dismissedWarningSnapshot by remember { mutableStateOf("") }
 
-                // First-Login Popup Announcement
-                val activePopup = remember(announcements, profile.dismissedAnnouncementId) {
-                    announcements.firstOrNull { it.active && it.id != profile.dismissedAnnouncementId }
-                }
+                val maintenanceText = settings.maintenanceMessage
+                    .ifBlank { "App is under maintenance. Please try again a few minutes later." }
+
+                val showWarningBanner = profile.warningMessage.isNotBlank() &&
+                    dismissedWarningSnapshot != profile.warningMessage
 
                 BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
                     val isExpanded = maxWidth >= 700.dp
@@ -180,13 +176,58 @@ fun MainShellScreen(
                     val contentBody: @Composable (Modifier) -> Unit = { mod ->
                         Column(modifier = mod.statusBarsPadding()) {
                             if (settings.maintenanceMode && !isAdmin) {
-                                Surface(color = WarningSoft, modifier = Modifier.fillMaxWidth()) {
+                                Surface(
+                                    color = WarningSoft,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clickable { showMaintenanceDialog = true }
+                                ) {
                                     Text(
-                                        "Maintenance mode is active. Withdrawals & tasks are temporarily paused.",
-                                        style = MaterialTheme.typography.labelSmall,
+                                        maintenanceText,
+                                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
                                         color = WarningAmber,
-                                        modifier = Modifier.padding(10.dp)
+                                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
                                     )
+                                }
+                            }
+                            if (showWarningBanner) {
+                                Surface(
+                                    color = ColorWarningCardBg(),
+                                    shape = RoundedCornerShape(14.dp),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 12.dp, vertical = 6.dp)
+                                        .border(1.dp, WarningAmber.copy(alpha = 0.55f), RoundedCornerShape(14.dp))
+                                ) {
+                                    Row(
+                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Icon(
+                                            Icons.Filled.Warning,
+                                            contentDescription = "Official Warning",
+                                            tint = WarningAmber,
+                                            modifier = Modifier.size(20.dp)
+                                        )
+                                        Spacer(modifier = Modifier.width(8.dp))
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            Text(
+                                                "Admin Warning (${profile.warningCount.coerceAtLeast(1L)})",
+                                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                                color = WarningAmber
+                                            )
+                                            Text(
+                                                profile.warningMessage,
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = TextPrimary
+                                            )
+                                        }
+                                        TextButton(
+                                            onClick = { dismissedWarningSnapshot = profile.warningMessage }
+                                        ) {
+                                            Text("OK", fontWeight = FontWeight.Bold, color = WarningAmber)
+                                        }
+                                    }
                                 }
                             }
                             Box(modifier = Modifier.weight(1f)) {
@@ -199,14 +240,23 @@ fun MainShellScreen(
                                         onClaim = { mesgoViewModel.claimDailyCheckin(profile) },
                                         onBack = { subRoute = SubRoute.NONE }
                                     )
+                                    SubRoute.PROMOTION -> PromotionDashboardScreen(
+                                        profile = profile,
+                                        referrals = referrals,
+                                        commissions = commissions,
+                                        transactions = transactions,
+                                        onBack = { subRoute = SubRoute.NONE }
+                                    )
                                     SubRoute.SUPPORT -> SupportScreen(
                                         settings = settings,
                                         tickets = tickets,
                                         isBusy = isBusy,
+                                        isAdmin = isAdmin,
                                         onSubmitTicket = { subj, msg, done ->
                                             mesgoViewModel.submitSupportTicket(profile.displayCode, subj, msg, done)
                                         },
                                         onNotice = { mesgoViewModel.showNotice(it) },
+                                        onBlockedByMaintenance = { showMaintenanceDialog = true },
                                         onBack = { subRoute = SubRoute.NONE }
                                     )
                                     SubRoute.WITHDRAW -> WithdrawalScreen(
@@ -260,10 +310,11 @@ fun MainShellScreen(
                                             onOpenActivity = { tasksInitialTab = "HISTORY"; selectedTab = MainTab.TASKS },
                                             onOpenInvite = { selectedTab = MainTab.INVITE },
                                             onOpenCalendar = { subRoute = SubRoute.CALENDAR },
-                                            onOpenGame = { selectedTab = MainTab.GAME },
+                                            onOpenPromotion = { subRoute = SubRoute.PROMOTION },
                                             onOpenSupport = { subRoute = SubRoute.SUPPORT },
                                             onOpenLanguage = { selectedTab = MainTab.ACCOUNT },
-                                            onOpenAdmin = { subRoute = SubRoute.ADMIN }
+                                            onOpenAdmin = { subRoute = SubRoute.ADMIN },
+                                            onBlockedByMaintenance = { showMaintenanceDialog = true }
                                         )
                                         MainTab.TASKS -> TasksScreen(
                                             profile = profile,
@@ -271,11 +322,13 @@ fun MainShellScreen(
                                             tasksState = tasksState,
                                             submissions = submissions,
                                             isBusy = isBusy,
+                                            isAdmin = isAdmin,
                                             initialTab = tasksInitialTab,
                                             onSubmitProof = { task, base64, note, done ->
                                                 mesgoViewModel.submitTaskProof(task, profile.displayCode, base64, note, done)
                                             },
-                                            onShowNotice = { mesgoViewModel.showNotice(it) }
+                                            onShowNotice = { mesgoViewModel.showNotice(it) },
+                                            onBlockedByMaintenance = { showMaintenanceDialog = true }
                                         )
                                         MainTab.INVITE -> InviteScreen(
                                             profile = profile,
@@ -283,13 +336,6 @@ fun MainShellScreen(
                                             referrals = referrals,
                                             commissions = commissions,
                                             onNotice = { mesgoViewModel.showNotice(it) }
-                                        )
-                                        MainTab.GAME -> MiniGameScreen(
-                                            profile = profile,
-                                            scores = gameScores,
-                                            onScoreRecorded = { label, score, dur ->
-                                                mesgoViewModel.recordGameScore(label, score, dur)
-                                            }
                                         )
                                         MainTab.ACCOUNT -> AccountScreen(
                                             profile = profile,
@@ -314,7 +360,6 @@ fun MainShellScreen(
                             MainTab.HOME -> strings.navHome
                             MainTab.TASKS -> strings.navTasks
                             MainTab.INVITE -> strings.navInvite
-                            MainTab.GAME -> strings.navGame
                             MainTab.ACCOUNT -> strings.navAccount
                         }
                     }
@@ -325,24 +370,68 @@ fun MainShellScreen(
                         snackbarHost = { SnackbarHost(snackbarHostState) },
                         bottomBar = {
                             if (!isExpanded && subRoute == SubRoute.NONE) {
-                                NavigationBar(
-                                    containerColor = SurfaceWhite,
-                                    tonalElevation = 6.dp,
-                                    windowInsets = WindowInsets.navigationBars
+                                // Floating Curved Pill Bottom Navigation Bar
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .navigationBarsPadding()
+                                        .padding(horizontal = 20.dp, vertical = 12.dp),
+                                    contentAlignment = Alignment.Center
                                 ) {
-                                    MainTab.entries.forEach { tab ->
-                                        NavigationBarItem(
-                                            selected = selectedTab == tab,
-                                            onClick = { selectedTab = tab },
-                                            icon = { Icon(tab.icon, contentDescription = tabLabel(tab)) },
-                                            label = { Text(tabLabel(tab), maxLines = 1) },
-                                            colors = NavigationBarItemDefaults.colors(
-                                                selectedIconColor = SapphirePrimary,
-                                                selectedTextColor = OceanBlue,
-                                                indicatorColor = SkyMist
-                                            ),
-                                            modifier = Modifier.testTag(tab.testTag)
-                                        )
+                                    Surface(
+                                        shape = RoundedCornerShape(32.dp),
+                                        color = SurfaceWhite,
+                                        shadowElevation = 14.dp,
+                                        tonalElevation = 4.dp,
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .border(
+                                                1.dp,
+                                                OutlineMist.copy(alpha = 0.85f),
+                                                RoundedCornerShape(32.dp)
+                                            )
+                                    ) {
+                                        Row(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .padding(horizontal = 8.dp, vertical = 6.dp),
+                                            horizontalArrangement = Arrangement.SpaceEvenly,
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            MainTab.entries.forEach { tab ->
+                                                val selected = selectedTab == tab
+                                                Box(
+                                                    modifier = Modifier
+                                                        .weight(1f)
+                                                        .clip(RoundedCornerShape(26.dp))
+                                                        .background(if (selected) SkyMist else SurfaceWhite)
+                                                        .clickable { selectedTab = tab }
+                                                        .padding(vertical = 8.dp, horizontal = 4.dp)
+                                                        .testTag(tab.testTag),
+                                                    contentAlignment = Alignment.Center
+                                                ) {
+                                                    Column(
+                                                        horizontalAlignment = Alignment.CenterHorizontally,
+                                                        verticalArrangement = Arrangement.Center
+                                                    ) {
+                                                        Icon(
+                                                            imageVector = tab.icon,
+                                                            contentDescription = tabLabel(tab),
+                                                            tint = if (selected) SapphirePrimary else TextSecondary,
+                                                            modifier = Modifier.size(22.dp)
+                                                        )
+                                                        Spacer(modifier = Modifier.height(2.dp))
+                                                        Text(
+                                                            text = tabLabel(tab),
+                                                            fontSize = 10.sp,
+                                                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                                            color = if (selected) OceanBlue else TextSecondary,
+                                                            maxLines = 1
+                                                        )
+                                                    }
+                                                }
+                                            }
+                                        }
                                     }
                                 }
                             }
@@ -372,49 +461,39 @@ fun MainShellScreen(
                     }
                 }
 
-                // First-Login Announcement Popup
-                if (activePopup != null) {
+                // Maintenance Mode Error Popup when a user taps any external link
+                if (showMaintenanceDialog) {
                     AlertDialog(
-                        onDismissRequest = { mesgoViewModel.dismissAnnouncement(activePopup.id) },
+                        onDismissRequest = { showMaintenanceDialog = false },
                         containerColor = SurfaceWhite,
+                        icon = {
+                            Icon(
+                                Icons.Filled.Warning,
+                                contentDescription = null,
+                                tint = WarningAmber,
+                                modifier = Modifier.size(32.dp)
+                            )
+                        },
                         title = {
-                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                if (activePopup.imageUrl.isNotBlank() && FormatUtils.isValidSafeHttpUrl(activePopup.imageUrl)) {
-                                    AsyncImage(
-                                        model = activePopup.imageUrl,
-                                        contentDescription = activePopup.heading,
-                                        contentScale = ContentScale.Crop,
-                                        modifier = Modifier.fillMaxWidth().height(130.dp).clip(RoundedCornerShape(14.dp))
-                                    )
-                                } else {
-                                    Image(
-                                        painter = painterResource(id = R.drawable.img_popup_welcome),
-                                        contentDescription = "Announcement banner",
-                                        contentScale = ContentScale.Crop,
-                                        modifier = Modifier.fillMaxWidth().height(130.dp).clip(RoundedCornerShape(14.dp))
-                                    )
-                                }
-                                Text(activePopup.heading, style = MaterialTheme.typography.titleLarge, color = TextPrimary)
-                            }
+                            Text(
+                                "App Under Maintenance",
+                                style = MaterialTheme.typography.titleLarge,
+                                color = TextPrimary
+                            )
                         },
                         text = {
-                            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                Text(activePopup.description, style = MaterialTheme.typography.bodyMedium, color = TextSecondary)
-                                if (activePopup.note.isNotBlank()) {
-                                    Text(activePopup.note, style = MaterialTheme.typography.labelSmall, color = OceanBlue)
-                                }
-                            }
+                            Text(
+                                maintenanceText,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = TextSecondary
+                            )
                         },
                         confirmButton = {
                             GradientPrimaryButton(
-                                text = "Continue",
-                                onClick = { mesgoViewModel.dismissAnnouncement(activePopup.id) }
+                                text = "OK",
+                                onClick = { showMaintenanceDialog = false },
+                                modifier = Modifier.testTag("maintenance_ok_button")
                             )
-                        },
-                        dismissButton = {
-                            TextButton(onClick = { mesgoViewModel.dismissAnnouncement(activePopup.id) }) {
-                                Text("Close")
-                            }
                         }
                     )
                 }
@@ -422,3 +501,6 @@ fun MainShellScreen(
         }
     }
 }
+
+@Composable
+private fun ColorWarningCardBg() = WarningSoft

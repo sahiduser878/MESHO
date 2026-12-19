@@ -63,8 +63,10 @@ fun SupportScreen(
     settings: AppSettings,
     tickets: List<SupportTicket>,
     isBusy: Boolean,
+    isAdmin: Boolean = false,
     onSubmitTicket: (subject: String, message: String, onDone: () -> Unit) -> Unit,
     onNotice: (String) -> Unit,
+    onBlockedByMaintenance: () -> Unit = {},
     onBack: () -> Unit
 ) {
     BackHandler { onBack() }
@@ -97,7 +99,9 @@ fun SupportScreen(
                     title = "Telegram Official Channel",
                     subtitle = "Latest announcements & task alerts",
                     onJoin = {
-                        if (!FormatUtils.openSafeUrl(context, settings.telegramChannelUrl)) {
+                        if (settings.maintenanceMode && !isAdmin) {
+                            onBlockedByMaintenance()
+                        } else if (!FormatUtils.openSafeUrl(context, settings.telegramChannelUrl)) {
                             onNotice("Channel link is being configured by admin.")
                         }
                     }
@@ -109,7 +113,9 @@ fun SupportScreen(
                     title = "Official Community Group",
                     subtitle = "Connect with verified LinkGo Task members",
                     onJoin = {
-                        if (!FormatUtils.openSafeUrl(context, settings.communityGroupUrl)) {
+                        if (settings.maintenanceMode && !isAdmin) {
+                            onBlockedByMaintenance()
+                        } else if (!FormatUtils.openSafeUrl(context, settings.communityGroupUrl)) {
                             onNotice("Group link is being configured by admin.")
                         }
                     }
@@ -121,7 +127,9 @@ fun SupportScreen(
                     title = "Official Customer Service",
                     subtitle = "Direct help for payouts & verification",
                     onJoin = {
-                        if (!FormatUtils.openSafeUrl(context, settings.customerServiceUrl)) {
+                        if (settings.maintenanceMode && !isAdmin) {
+                            onBlockedByMaintenance()
+                        } else if (!FormatUtils.openSafeUrl(context, settings.customerServiceUrl)) {
                             onNotice("Support link is being configured by admin.")
                         }
                     }

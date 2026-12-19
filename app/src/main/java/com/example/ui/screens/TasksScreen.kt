@@ -95,9 +95,11 @@ fun TasksScreen(
     tasksState: UiState<List<TaskItem>>,
     submissions: List<TaskSubmission>,
     isBusy: Boolean,
+    isAdmin: Boolean = false,
     initialTab: String = "WEBSITE",
     onSubmitProof: (TaskItem, String, String, () -> Unit) -> Unit,
-    onShowNotice: (String) -> Unit
+    onShowNotice: (String) -> Unit,
+    onBlockedByMaintenance: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val s = LocalMesgoStrings.current
@@ -114,7 +116,7 @@ fun TasksScreen(
     Column(modifier = Modifier.fillMaxSize()) {
         GradientHeaderBar(
             title = s.taskList,
-            subtitle = "60 Pts = ₹1 · Up to ${settings.dailyTaskLimit} tasks daily"
+            subtitle = "${settings.pointsPerRupee} Points = ₹1 · Up to ${settings.dailyTaskLimit} tasks daily"
         )
 
         LazyColumn(
@@ -234,7 +236,9 @@ fun TasksScreen(
                                     submission = sub,
                                     pointsPerRupee = settings.pointsPerRupee,
                                     onStart = {
-                                        if (!FormatUtils.openSafeUrl(context, task.url)) {
+                                        if (settings.maintenanceMode && !isAdmin) {
+                                            onBlockedByMaintenance()
+                                        } else if (!FormatUtils.openSafeUrl(context, task.url)) {
                                             onShowNotice("Invalid task link.")
                                         }
                                     },
@@ -349,30 +353,47 @@ private fun TaskItemCard(
             }
         }
         Spacer(modifier = Modifier.height(12.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            OutlinedButton(
-                onClick = onStart,
-                shape = RoundedCornerShape(14.dp),
-                modifier = Modifier.weight(1f).height(48.dp)
-            ) {
-                Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = null, modifier = Modifier.size(16.dp))
-                Spacer(modifier = Modifier.width(6.dp))
-                Text("Start Task")
+        if (submission == null) {
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                OutlinedButton(
+                    onClick = onStart,
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier.weight(1f).height(48.dp).testTag("open_task_${task.taskCode}")
+                ) {
+                    Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text("Start Task")
+                }
+                Button(
+                    onClick = onUploadProof,
+                    shape = RoundedCornerShape(14.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = OceanBlue),
+                    modifier = Modifier.weight(1f).height(48.dp).testTag("upload_proof_${task.taskCode}")
+                ) {
+                    Icon(
+                        Icons.Filled.CloudUpload,
+                        contentDescription = null,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text("Submit Proof")
+                }
+            }
+        } else {
+            val statusText = when (submission.status) {
+                "APPROVED" -> "Completed & Approved"
+                "REJECTED" -> "Submitted · Rejected"
+                else -> "Proof Submitted · Pending Review"
             }
             Button(
-                onClick = onUploadProof,
-                enabled = submission == null,
+                onClick = {},
+                enabled = false,
                 shape = RoundedCornerShape(14.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = OceanBlue),
-                modifier = Modifier.weight(1f).height(48.dp).testTag("upload_proof_${task.taskCode}")
+                modifier = Modifier.fillMaxWidth().height(48.dp).testTag("submitted_task_${task.taskCode}")
             ) {
-                Icon(
-                    if (submission == null) Icons.Filled.CloudUpload else Icons.Filled.CheckCircle,
-                    contentDescription = null,
-                    modifier = Modifier.size(16.dp)
-                )
+                Icon(Icons.Filled.CheckCircle, contentDescription = null, modifier = Modifier.size(16.dp))
                 Spacer(modifier = Modifier.width(6.dp))
-                Text(if (submission == null) "Submit Proof" else submission.status.lowercase().replaceFirstChar { it.uppercase() })
+                Text(statusText)
             }
         }
     }
@@ -456,7 +477,7 @@ private fun ProofUploadDialog(
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
-                    text = "${task.taskCode} · ${task.title} (+${task.rewardPoints} Pts)",
+                    text = "${task.taskCode} · ${task.title} (+${task.rewardPoints} Points)",
                     style = MaterialTheme.typography.bodySmall,
                     fontWeight = FontWeight.SemiBold,
                     color = OceanBlue

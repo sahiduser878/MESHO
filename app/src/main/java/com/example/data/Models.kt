@@ -23,6 +23,8 @@ data class UserProfile(
     val profileCompleted: Boolean = false,
     val dismissedAnnouncementId: String = "",
     val suspended: Boolean = false,
+    val warningMessage: String = "",
+    val warningCount: Long = 0L,
     val balancePoints: Long = 0L,
     val todayEarnings: Long = 0L,
     val todayPromotion: Long = 0L,
@@ -211,6 +213,7 @@ data class BannerItem(
     val title: String = "",
     val subtitle: String = "",
     val imageUrl: String = "",
+    val linkUrl: String = "",
     val active: Boolean = true,
     @ServerTimestamp val updatedAt: Timestamp? = null
 )
@@ -250,17 +253,20 @@ data class AppSettings(
     val withdrawalFeePoints: Long = 200L,
     val dailyTaskLimit: Long = 100L,
     val dailyCheckinTarget: Long = 40L,
-    val checkinDay1Reward: Long = 60L,
+    val checkinDay1Reward: Long = 120L,
     val checkinDay3Reward: Long = 120L,
-    val checkinDefaultReward: Long = 60L,
+    val checkinDefaultReward: Long = 120L,
     val defaultTaskReward: Long = 15L,
     val referralEnabled: Boolean = true,
     val referralCommissionPercent: Long = 10L,
     val maxDailyReferralCommission: Long = 5000L,
+    val challengeRewardPool: Long = 2000L,
+    val challengeBannerUrl: String = "",
     val telegramChannelUrl: String = "https://t.me/",
     val communityGroupUrl: String = "https://t.me/",
     val customerServiceUrl: String = "https://t.me/",
     val maintenanceMode: Boolean = false,
+    val maintenanceMessage: String = "App is under maintenance. Please try again a few minutes later.",
     @ServerTimestamp val updatedAt: Timestamp? = null
 )
 

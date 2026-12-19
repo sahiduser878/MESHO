@@ -58,8 +58,8 @@ class MesgoRepository(
                     "mobileNumber" to "",
                     "referralCode" to referralCode,
                     "preferredLanguage" to "en",
-                    "privacyAccepted" to false,
-                    "profileCompleted" to false,
+                    "privacyAccepted" to true,
+                    "profileCompleted" to true,
                     "suspended" to false,
                     "balancePoints" to 0L,
                     "todayEarnings" to 0L,
@@ -488,12 +488,8 @@ class MesgoRepository(
         }
         val dateKey = FormatUtils.todayDateKey()
         val checkinId = "${uid}_$dateKey"
-        val dayNum = (profile.streakDays % 7L) + 1L
-        val reward = when (dayNum) {
-            1L -> settings.checkinDay1Reward
-            3L -> settings.checkinDay3Reward
-            else -> settings.checkinDefaultReward
-        }
+        val dayNum = (profile.streakDays % 28L) + 1L
+        val reward = settings.checkinDefaultReward.coerceAtLeast(120L)
         return try {
             val snap = db.collection("dailyCheckins").document(checkinId).get().await()
             if (snap.exists()) {

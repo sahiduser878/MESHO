@@ -1,5 +1,8 @@
 package com.example.ui.screens
 
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -82,99 +85,267 @@ import com.example.ui.theme.SkyBlue
 import com.example.ui.theme.SkyMist
 import com.example.ui.theme.SuccessEmerald
 import com.example.ui.theme.SurfaceWhite
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.util.lerp
 import com.example.ui.theme.TextPrimary
 import com.example.ui.theme.TextSecondary
+import kotlinx.coroutines.launch
+import kotlin.math.absoluteValue
 
 @Composable
 fun SplashScreen(onContinue: () -> Unit) {
-    Box(modifier = Modifier.fillMaxSize()) {
-        Image(
-            painter = painterResource(id = R.drawable.img_splash_hero),
-            contentDescription = "LinkGo Task backdrop",
-            contentScale = ContentScale.Crop,
-            modifier = Modifier.fillMaxSize()
+    data class OnboardingPage(
+        val title: String,
+        val subtitle: String,
+        val description: String,
+        val imageRes: Int,
+        val badge: String,
+        val isLogo: Boolean = false
+    )
+
+    val pages = remember {
+        listOf(
+            OnboardingPage(
+                title = "Welcome to LINKGO",
+                subtitle = "Complete Tasks. Earn Points. Grow Together.",
+                description = "Your daily task and rewards platform with transparent verification, real-time tracking, and secure payouts.",
+                imageRes = R.drawable.linkgo_icon_fg,
+                badge = "SCREEN 1 OF 5",
+                isLogo = true
+            ),
+            OnboardingPage(
+                title = "Complete Tasks",
+                subtitle = "Daily Assigned Links & Proof Review",
+                description = "Open up to 100 assigned links daily, complete legitimate activities, upload screenshot proof, and earn approved rewards.",
+                imageRes = R.drawable.linkgo_onboard_tasks,
+                badge = "TASK CENTER"
+            ),
+            OnboardingPage(
+                title = "Earn Rewards",
+                subtitle = "60 Points = ₹1 INR",
+                description = "Track every earned Point in your complete transaction history and withdraw securely to your bank from 12,000 Points (₹200).",
+                imageRes = R.drawable.linkgo_onboard_rewards,
+                badge = "TRANSPARENT WALLET"
+            ),
+            OnboardingPage(
+                title = "Invite Friends",
+                subtitle = "10% Direct Referral Commission",
+                description = "Share your personal link or 6-character code and receive 10% commission on your directly invited friends' approved task earnings.",
+                imageRes = R.drawable.linkgo_onboard_invite,
+                badge = "SINGLE-LEVEL REFERRAL"
+            ),
+            OnboardingPage(
+                title = "Daily Attendance",
+                subtitle = "40 Approved Tasks = 120 Points",
+                description = "Unlock your daily 120 Points sign-in bonus, mark the full monthly calendar, and reach 28-day milestone bonuses up to 5,000 Points.",
+                imageRes = R.drawable.linkgo_onboard_calendar,
+                badge = "28-DAY MILESTONES"
+            )
         )
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(
-                    Brush.verticalGradient(
-                        listOf(
-                            SapphireDeep.copy(alpha = 0.45f),
-                            SapphirePrimary.copy(alpha = 0.35f),
-                            SapphireDeep.copy(alpha = 0.85f)
-                        )
-                    )
+    }
+
+    val pagerState = androidx.compose.foundation.pager.rememberPagerState(pageCount = { pages.size })
+    val scope = rememberCoroutineScope()
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(
+                Brush.verticalGradient(
+                    listOf(SapphireDeep, SapphirePrimary, OceanBlue, Color(0xFFEAF6FF))
                 )
-        )
+            )
+    ) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .statusBarsPadding()
                 .navigationBarsPadding()
-                .padding(horizontal = 24.dp, vertical = 32.dp)
-                .widthIn(max = 520.dp)
+                .padding(horizontal = 20.dp, vertical = 16.dp)
+                .widthIn(max = 560.dp)
                 .align(Alignment.Center),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.SpaceBetween
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Spacer(modifier = Modifier.height(24.dp))
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Surface(
-                    shape = RoundedCornerShape(26.dp),
-                    shadowElevation = 18.dp,
-                    color = SapphirePrimary,
-                    modifier = Modifier
-                        .size(96.dp)
-                        .border(2.dp, CyanAccent.copy(alpha = 0.65f), RoundedCornerShape(26.dp))
-                ) {
+            // Top bar: Brand + Skip
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
                     Image(
                         painter = painterResource(id = R.drawable.linkgo_icon_fg),
-                        contentDescription = "LinkGo Task logo",
+                        contentDescription = "LINKGO logo",
                         contentScale = ContentScale.Crop,
-                        modifier = Modifier.fillMaxSize()
+                        modifier = Modifier
+                            .size(34.dp)
+                            .clip(RoundedCornerShape(10.dp))
+                            .border(1.dp, CyanAccent.copy(alpha = 0.7f), RoundedCornerShape(10.dp))
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = "LINKGO",
+                        style = MaterialTheme.typography.titleMedium.copy(
+                            fontWeight = FontWeight.ExtraBold,
+                            letterSpacing = 1.6.sp
+                        ),
+                        color = SurfaceWhite
                     )
                 }
-                Spacer(modifier = Modifier.height(24.dp))
-                Text(
-                    text = "LINKGO TASK",
-                    style = MaterialTheme.typography.displaySmall.copy(letterSpacing = 2.sp),
-                    color = SurfaceWhite
-                )
-                Spacer(modifier = Modifier.height(10.dp))
-                Text(
-                    text = "Complete verified daily tasks, build single-level referrals, check in daily, and withdraw securely.",
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = SkyMist.copy(alpha = 0.92f),
-                    textAlign = TextAlign.Center
-                )
-                Spacer(modifier = Modifier.height(28.dp))
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    SplashMetricChip("60 Pts = ₹1")
-                    SplashMetricChip("100 Daily Tasks")
-                    SplashMetricChip("10% Referral")
+                if (pagerState.currentPage < pages.lastIndex) {
+                    androidx.compose.material3.TextButton(
+                        onClick = onContinue,
+                        modifier = Modifier.testTag("onboarding_skip_button")
+                    ) {
+                        Text("Skip", color = SkyMist, fontWeight = FontWeight.SemiBold)
+                    }
                 }
             }
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                GradientPrimaryButton(
-                    text = "Continue",
-                    icon = Icons.AutoMirrored.Filled.ArrowForward,
-                    onClick = onContinue,
+
+            // 5-Screen Pager
+            androidx.compose.foundation.pager.HorizontalPager(
+                state = pagerState,
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+            ) { pageIndex ->
+                val page = pages[pageIndex]
+                val pageOffset = ((pagerState.currentPage - pageIndex) + pagerState.currentPageOffsetFraction).absoluteValue.coerceIn(0f, 1f)
+                val cardScale = lerp(0.90f, 1f, 1f - pageOffset)
+                val cardAlpha = lerp(0.42f, 1f, 1f - pageOffset)
+                val imageParallax = ((pagerState.currentPage - pageIndex) + pagerState.currentPageOffsetFraction) * 60f
+
+                Column(
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("splash_continue_button")
-                )
-                Spacer(modifier = Modifier.height(12.dp))
-                Text(
-                    text = "Protected by Google Sign-In & Cloud Firestore",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = SkyMist.copy(alpha = 0.78f)
+                        .fillMaxSize()
+                        .padding(vertical = 12.dp)
+                        .graphicsLayer {
+                            alpha = cardAlpha
+                            scaleX = cardScale
+                            scaleY = cardScale
+                        },
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center
+                ) {
+                    Surface(
+                        shape = RoundedCornerShape(30.dp),
+                        shadowElevation = 20.dp,
+                        color = if (page.isLogo) SapphirePrimary else SurfaceWhite,
+                        modifier = Modifier
+                            .size(if (page.isLogo) 190.dp else 230.dp)
+                            .graphicsLayer {
+                                translationX = imageParallax
+                            }
+                            .border(
+                                2.dp,
+                                CyanAccent.copy(alpha = 0.7f),
+                                RoundedCornerShape(30.dp)
+                            )
+                    ) {
+                        Image(
+                            painter = painterResource(id = page.imageRes),
+                            contentDescription = page.title,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.fillMaxSize()
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.height(28.dp))
+
+                    GlassCard(
+                        modifier = Modifier.fillMaxWidth(),
+                        cornerRadius = 26.dp,
+                        contentPadding = PaddingValues(22.dp)
+                    ) {
+                        Column(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            SplashMetricChipDark(page.badge)
+                            Spacer(modifier = Modifier.height(12.dp))
+                            Text(
+                                text = page.title,
+                                style = MaterialTheme.typography.headlineSmall.copy(
+                                    fontWeight = FontWeight.ExtraBold
+                                ),
+                                color = TextPrimary,
+                                textAlign = TextAlign.Center
+                            )
+                            Spacer(modifier = Modifier.height(6.dp))
+                            Text(
+                                text = page.subtitle,
+                                style = MaterialTheme.typography.labelLarge,
+                                color = OceanBlue,
+                                textAlign = TextAlign.Center
+                            )
+                            Spacer(modifier = Modifier.height(10.dp))
+                            Text(
+                                text = page.description,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = TextSecondary,
+                                textAlign = TextAlign.Center
+                            )
+                        }
+                    }
+                }
+            }
+
+            // Smooth Animated Pill Dot Indicators
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.padding(vertical = 12.dp)
+            ) {
+                repeat(pages.size) { index ->
+                    val active = pagerState.currentPage == index
+                    val dotWidth by animateDpAsState(
+                        targetValue = if (active) 30.dp else 8.dp,
+                        animationSpec = spring(dampingRatio = 0.75f, stiffness = Spring.StiffnessMediumLow),
+                        label = "onboarding_dot_width"
+                    )
+                    Box(
+                        modifier = Modifier
+                            .height(8.dp)
+                            .width(dotWidth)
+                            .clip(RoundedCornerShape(999.dp))
+                            .background(if (active) OceanBlue else OceanBlue.copy(alpha = 0.25f))
+                    )
+                }
+            }
+
+            // Bottom Previous / Next / Get Started Controls
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                if (pagerState.currentPage > 0) {
+                    androidx.compose.material3.OutlinedButton(
+                        onClick = {
+                            scope.launch { pagerState.animateScrollToPage(pagerState.currentPage - 1) }
+                        },
+                        shape = RoundedCornerShape(16.dp),
+                        modifier = Modifier
+                            .weight(0.42f)
+                            .height(50.dp)
+                            .testTag("onboarding_prev_button")
+                    ) {
+                        Text("Previous", fontWeight = FontWeight.Bold, color = SapphirePrimary)
+                    }
+                }
+                GradientPrimaryButton(
+                    text = if (pagerState.currentPage == pages.lastIndex) "Get Started" else "Next",
+                    icon = Icons.AutoMirrored.Filled.ArrowForward,
+                    onClick = {
+                        if (pagerState.currentPage < pages.lastIndex) {
+                            scope.launch { pagerState.animateScrollToPage(pagerState.currentPage + 1) }
+                        } else {
+                            onContinue()
+                        }
+                    },
+                    modifier = Modifier
+                        .weight(if (pagerState.currentPage > 0) 0.58f else 1f)
+                        .testTag(if (pagerState.currentPage == pages.lastIndex) "splash_continue_button" else "onboarding_next_button")
                 )
             }
         }
@@ -182,17 +353,17 @@ fun SplashScreen(onContinue: () -> Unit) {
 }
 
 @Composable
-private fun SplashMetricChip(text: String) {
+private fun SplashMetricChipDark(text: String) {
     Surface(
         shape = RoundedCornerShape(999.dp),
-        color = SurfaceWhite.copy(alpha = 0.14f),
-        modifier = Modifier.border(1.dp, CyanAccent.copy(alpha = 0.45f), RoundedCornerShape(999.dp))
+        color = SkyMist,
+        modifier = Modifier.border(1.dp, CyanAccent.copy(alpha = 0.5f), RoundedCornerShape(999.dp))
     ) {
         Text(
             text = text,
-            style = MaterialTheme.typography.labelSmall,
-            color = SurfaceWhite,
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+            color = SapphirePrimary,
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp)
         )
     }
 }
@@ -207,29 +378,91 @@ fun AuthScreen(
     var isLoading by remember { mutableStateOf(false) }
     var errorText by remember { mutableStateOf<String?>(null) }
 
+    val deepMidnight = Color(0xFF051329)
+
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(MesgoHeroGradient)
+            .background(deepMidnight)
     ) {
+        // Rich Top Graphic Poster with downward fade
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(270.dp)
+                .align(Alignment.TopCenter)
+        ) {
+            Image(
+                painter = painterResource(id = R.drawable.linkgo_auth_top_poster),
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize()
+            )
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(
+                        Brush.verticalGradient(
+                            colorStops = arrayOf(
+                                0.0f to deepMidnight.copy(alpha = 0.12f),
+                                0.55f to deepMidnight.copy(alpha = 0.38f),
+                                0.88f to deepMidnight.copy(alpha = 0.88f),
+                                1.0f to deepMidnight
+                            )
+                        )
+                    )
+            )
+        }
+
+        // Rich Bottom Graphic Poster with upward fade
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(270.dp)
+                .align(Alignment.BottomCenter)
+        ) {
+            Image(
+                painter = painterResource(id = R.drawable.linkgo_auth_bottom_poster),
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize()
+            )
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(
+                        Brush.verticalGradient(
+                            colorStops = arrayOf(
+                                0.0f to deepMidnight,
+                                0.18f to deepMidnight.copy(alpha = 0.86f),
+                                0.55f to deepMidnight.copy(alpha = 0.32f),
+                                1.0f to deepMidnight.copy(alpha = 0.15f)
+                            )
+                        )
+                    )
+            )
+        }
+
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .statusBarsPadding()
                 .navigationBarsPadding()
                 .verticalScroll(rememberScrollState())
-                .padding(24.dp)
+                .padding(horizontal = 22.dp, vertical = 20.dp)
                 .widthIn(max = 520.dp)
                 .align(Alignment.Center),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
+            // Centered App Logo
             Surface(
-                shape = RoundedCornerShape(22.dp),
-                color = SapphireDeep,
+                shape = RoundedCornerShape(26.dp),
+                color = Color(0xFF061E40),
+                shadowElevation = 14.dp,
                 modifier = Modifier
-                    .size(76.dp)
-                    .border(1.5.dp, CyanAccent.copy(alpha = 0.6f), RoundedCornerShape(22.dp))
+                    .size(92.dp)
+                    .border(1.5.dp, CyanAccent.copy(alpha = 0.45f), RoundedCornerShape(26.dp))
             ) {
                 Image(
                     painter = painterResource(id = R.drawable.linkgo_icon_fg),
@@ -237,18 +470,23 @@ fun AuthScreen(
                     contentScale = ContentScale.Crop
                 )
             }
-            Spacer(modifier = Modifier.height(16.dp))
+
+            Spacer(modifier = Modifier.height(14.dp))
             Text(
                 text = "LINKGO TASK",
-                style = MaterialTheme.typography.headlineMedium.copy(letterSpacing = 1.5.sp),
+                style = MaterialTheme.typography.headlineMedium.copy(
+                    fontWeight = FontWeight.ExtraBold,
+                    letterSpacing = 2.sp
+                ),
                 color = SurfaceWhite
             )
             Text(
-                text = "Verified Task & Rewards Platform",
+                text = "Complete Tasks. Earn Points. Grow Together.",
                 style = MaterialTheme.typography.bodyMedium,
-                color = SkyMist.copy(alpha = 0.88f)
+                color = SkyMist.copy(alpha = 0.92f),
+                textAlign = TextAlign.Center
             )
-            Spacer(modifier = Modifier.height(28.dp))
+            Spacer(modifier = Modifier.height(22.dp))
 
             GlassCard(
                 modifier = Modifier.fillMaxWidth(),
@@ -256,25 +494,25 @@ fun AuthScreen(
                 contentPadding = PaddingValues(22.dp)
             ) {
                 Text(
-                    text = "Welcome Back",
+                    text = "Quick Google Access",
                     style = MaterialTheme.typography.titleLarge,
                     color = TextPrimary
                 )
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
-                    text = "Sign in securely with your Google account. Role-based access automatically routes verified admins and members.",
+                    text = "One-tap Gmail sign-in automatically creates your LinkGo Task account and opens your dashboard directly.",
                     style = MaterialTheme.typography.bodySmall,
                     color = TextSecondary
                 )
-                Spacer(modifier = Modifier.height(18.dp))
+                Spacer(modifier = Modifier.height(16.dp))
 
-                FeatureBullet(Icons.Filled.CheckCircle, "Admin-verified daily task rewards (60 Pts = ₹1)")
+                FeatureBullet(Icons.Filled.CheckCircle, "Admin-verified daily task rewards (60 Points = ₹1)")
                 Spacer(modifier = Modifier.height(8.dp))
                 FeatureBullet(Icons.Filled.Security, "Server-protected balances & private bank details")
                 Spacer(modifier = Modifier.height(8.dp))
                 FeatureBullet(Icons.Filled.VerifiedUser, "Single-level 10% direct referral commission")
 
-                Spacer(modifier = Modifier.height(22.dp))
+                Spacer(modifier = Modifier.height(20.dp))
 
                 Button(
                     onClick = {

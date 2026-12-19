@@ -445,7 +445,57 @@ class AdminRepository(
         }
     }
 
+    suspend fun sendUserWarning(userId: String, message: String): Result<Unit> {
+        val cleanMsg = message.trim()
+        if (cleanMsg.length < 3) {
+            return Result.failure(IllegalArgumentException("Please enter a warning message (at least 3 characters)."))
+        }
+        return try {
+            requireAdminUser()
+            db.collection("users").document(userId).update(
+                mapOf(
+                    "warningMessage" to cleanMsg.take(400),
+                    "warningCount" to FieldValue.increment(1L),
+                    "updatedAt" to FieldValue.serverTimestamp()
+                )
+            ).await()
+            writeAudit("USER_WARNING", userId, "Warned user: ${cleanMsg.take(120)}")
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.UPDATE, "users/$userId")
+            Result.failure(e)
+        }
+    }
+
+    suspend fun clearUserWarning(userId: String): Result<Unit> {
+        return try {
+            requireAdminUser()
+            db.collection("users").document(userId).update(
+                mapOf(
+                    "warningMessage" to "",
+                    "updatedAt" to FieldValue.serverTimestamp()
+                )
+            ).await()
+            writeAudit("USER_WARNING_CLEAR", userId, "Cleared active warning")
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.UPDATE, "users/$userId")
+            Result.failure(e)
+        }
+    }
+
     suspend fun adjustUserBalance(userId: String, deltaPoints: Long, note: String): Result<Unit> {
+        val cleanReason = note.trim()
+        if (cleanReason.isEmpty()) {
+            return Result.failure(IllegalArgumentException("A mandatory reason is required for every manual point adjustment."))
+        }
+        if (deltaPoints == 0L) {
+            return Result.failure(IllegalArgumentException("Adjustment points amount must be greater than zero."))
+        }
         return try {
             requireAdminUser()
             val txId = FormatUtils.generateShortId("ADJ")
@@ -454,7 +504,10 @@ class AdminRepository(
                 val uRef = db.collection("users").document(userId)
                 val uSnap = tx.get(uRef)
                 val cur = uSnap.getLong("balancePoints") ?: 0L
-                val next = (cur + deltaPoints).coerceAtLeast(0L)
+                val next = cur + deltaPoints
+                if (next < 0L) {
+                    throw IllegalStateException("Deduction exceeds user's available balance (${FormatUtils.formatPoints(cur)}).")
+                }
                 tx.update(
                     uRef,
                     mapOf("balancePoints" to next, "updatedAt" to FieldValue.serverTimestamp())
@@ -469,12 +522,12 @@ class AdminRepository(
                         "points" to deltaPoints,
                         "status" to "APPROVED",
                         "dateKey" to today,
-                        "note" to note.trim().ifBlank { "Manual adjustment" }.take(300),
+                        "note" to cleanReason.take(300),
                         "createdAt" to FieldValue.serverTimestamp()
                     )
                 )
             }.await()
-            writeAudit("BALANCE_ADJUST", userId, "Adjusted by $deltaPoints pts: $note")
+            writeAudit("BALANCE_ADJUST", userId, "Adjusted by ${FormatUtils.formatPoints(deltaPoints)}: $cleanReason")
             Result.success(Unit)
         } catch (e: CancellationException) {
             throw e
@@ -665,20 +718,29 @@ class AdminRepository(
         }
     }
 
-    suspend fun saveBanner(placement: String, title: String, subtitle: String, imageUrl: String, active: Boolean): Result<Unit> {
+    suspend fun saveBanner(
+        placement: String,
+        title: String,
+        subtitle: String,
+        imageUrl: String,
+        linkUrl: String = "",
+        active: Boolean
+    ): Result<Unit> {
         return try {
             requireAdminUser()
-            db.collection("banners").document(placement.lowercase()).set(
+            val cleanPlacement = if (placement in listOf("HOME", "REFERRAL", "POPUP")) placement else "HOME"
+            db.collection("banners").document(cleanPlacement.lowercase()).set(
                 mapOf(
-                    "placement" to placement,
+                    "placement" to cleanPlacement,
                     "title" to title.trim().take(120),
                     "subtitle" to subtitle.trim().take(300),
                     "imageUrl" to imageUrl.trim().take(500),
+                    "linkUrl" to linkUrl.trim().take(500),
                     "active" to active,
                     "updatedAt" to FieldValue.serverTimestamp()
                 )
             ).await()
-            writeAudit("BANNER_SAVE", placement, title.trim())
+            writeAudit("BANNER_SAVE", cleanPlacement, title.trim())
             Result.success(Unit)
         } catch (e: CancellationException) {
             throw e
@@ -729,10 +791,15 @@ class AdminRepository(
                     "referralEnabled" to settings.referralEnabled,
                     "referralCommissionPercent" to settings.referralCommissionPercent.coerceIn(0L, 50L),
                     "maxDailyReferralCommission" to settings.maxDailyReferralCommission.coerceAtLeast(0L),
+                    "challengeRewardPool" to settings.challengeRewardPool.coerceAtLeast(0L),
+                    "challengeBannerUrl" to settings.challengeBannerUrl.trim().take(500),
                     "telegramChannelUrl" to settings.telegramChannelUrl.trim().take(500),
                     "communityGroupUrl" to settings.communityGroupUrl.trim().take(500),
                     "customerServiceUrl" to settings.customerServiceUrl.trim().take(500),
                     "maintenanceMode" to settings.maintenanceMode,
+                    "maintenanceMessage" to settings.maintenanceMessage.trim()
+                        .ifBlank { "App is under maintenance. Please try again a few minutes later." }
+                        .take(300),
                     "updatedAt" to FieldValue.serverTimestamp()
                 )
             ).await()

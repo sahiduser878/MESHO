@@ -21,6 +21,8 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -101,7 +103,7 @@ fun AdminTasksTab(tasks: List<TaskItem>, busy: Boolean, vm: AdminViewModel) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text("${t.taskCode} · ${t.category}", fontFamily = JetBrainsMono, fontSize = 11.sp, color = OceanBlue)
                         Text(t.title, style = MaterialTheme.typography.titleSmall, color = TextPrimary)
-                        Text("${t.rewardPoints} Pts · ${t.assignmentType}", style = MaterialTheme.typography.bodySmall, color = TextSecondary)
+                        Text("${t.rewardPoints} Points · ${t.assignmentType}", style = MaterialTheme.typography.bodySmall, color = TextSecondary)
                     }
                     Switch(
                         checked = t.active,
@@ -117,7 +119,7 @@ fun AdminTasksTab(tasks: List<TaskItem>, busy: Boolean, vm: AdminViewModel) {
 
     if (showAddDialog) {
         var title by remember { mutableStateOf("") }
-        var code by remember { mutableStateOf(FormatUtils.generateShortId("MGT")) }
+        var code by remember { mutableStateOf(FormatUtils.generateShortId("LGT")) }
         var category by remember { mutableStateOf("WEBSITE") }
         var url by remember { mutableStateOf("https://") }
         var desc by remember { mutableStateOf("") }
@@ -213,7 +215,7 @@ fun AdminProofsTab(submissions: List<TaskSubmission>, settings: AppSettings, bus
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text("${sub.taskCode} · ${sub.taskTitle}", style = MaterialTheme.typography.titleSmall, color = TextPrimary)
-                        Text("User: ${sub.userDisplayCode} · +${sub.rewardPoints} Pts", fontFamily = JetBrainsMono, fontSize = 11.sp, color = OceanBlue)
+                        Text("User: ${sub.userDisplayCode} · +${sub.rewardPoints} Points", fontFamily = JetBrainsMono, fontSize = 11.sp, color = OceanBlue)
                     }
                     StatusPill(sub.status, bg, fg)
                 }
@@ -302,7 +304,7 @@ fun AdminWithdrawalsTab(withdrawals: List<WithdrawalRequest>, busy: Boolean, vm:
                     StatusPill(wd.status, bg, fg)
                 }
                 Spacer(modifier = Modifier.height(6.dp))
-                Text("Payable: ${FormatUtils.formatInrAmount(wd.inrAmount)} (${wd.requestedPoints} pts, fee ${wd.feePoints})", style = MaterialTheme.typography.bodySmall, color = OceanBlue)
+                Text("Payable: ${FormatUtils.formatInrAmount(wd.inrAmount)} (${wd.requestedPoints} Points, fee ${wd.feePoints})", style = MaterialTheme.typography.bodySmall, color = OceanBlue)
                 Text("Bank: ${wd.bankName} · ${wd.accountHolderName}", style = MaterialTheme.typography.bodySmall, color = TextSecondary)
                 Text("A/C: ${wd.accountNumber} · IFSC: ${wd.ifscCode} · Ph: ${wd.phoneNumber}", fontFamily = JetBrainsMono, fontSize = 11.sp, color = TextSecondary)
 
@@ -367,10 +369,14 @@ fun AdminBannersAndReferralsTab(
     tickets: List<SupportTicket>,
     vm: AdminViewModel
 ) {
+    var placement by remember { mutableStateOf("HOME") }
     var bannerTitle by remember { mutableStateOf("Complete Daily Tasks") }
     var bannerSub by remember { mutableStateOf("Earn rewards with verified screenshots") }
+    var bannerImageUrl by remember { mutableStateOf("") }
+    var bannerLinkUrl by remember { mutableStateOf("") }
+    var bannerActive by remember { mutableStateOf(true) }
     var popupHeading by remember { mutableStateOf("Welcome to LinkGo Task!") }
-    var popupDesc by remember { mutableStateOf("Complete 40 approved tasks daily to unlock your check-in bonus.") }
+    var popupDesc by remember { mutableStateOf("Complete 40 approved tasks daily to unlock your attendance bonus.") }
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -379,15 +385,46 @@ fun AdminBannersAndReferralsTab(
     ) {
         item {
             GlassCard(modifier = Modifier.fillMaxWidth()) {
-                Text("Homepage Banner", style = MaterialTheme.typography.titleMedium, color = TextPrimary)
+                Text("Banner Manager", style = MaterialTheme.typography.titleMedium, color = TextPrimary)
+                Spacer(modifier = Modifier.height(6.dp))
+                Text("Select placement and configure image or destination link URL.", style = MaterialTheme.typography.bodySmall, color = TextSecondary)
                 Spacer(modifier = Modifier.height(8.dp))
-                OutlinedTextField(value = bannerTitle, onValueChange = { bannerTitle = it }, label = { Text("Title") }, modifier = Modifier.fillMaxWidth())
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf("HOME", "REFERRAL", "POPUP").forEach { key ->
+                        FilterChip(
+                            selected = placement == key,
+                            onClick = { placement = key },
+                            label = { Text(key, maxLines = 1) },
+                            colors = FilterChipDefaults.filterChipColors(
+                                selectedContainerColor = OceanBlue,
+                                selectedLabelColor = SurfaceWhite
+                            )
+                        )
+                    }
+                }
+                Spacer(modifier = Modifier.height(8.dp))
+                OutlinedTextField(value = bannerTitle, onValueChange = { bannerTitle = it }, label = { Text("Heading / Title") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 Spacer(modifier = Modifier.height(6.dp))
                 OutlinedTextField(value = bannerSub, onValueChange = { bannerSub = it }, label = { Text("Subtitle") }, modifier = Modifier.fillMaxWidth())
+                Spacer(modifier = Modifier.height(6.dp))
+                OutlinedTextField(value = bannerImageUrl, onValueChange = { bannerImageUrl = it }, label = { Text("Image URL (https://..., optional)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                Spacer(modifier = Modifier.height(6.dp))
+                OutlinedTextField(value = bannerLinkUrl, onValueChange = { bannerLinkUrl = it }, label = { Text("Destination Link URL (https://..., optional)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                Spacer(modifier = Modifier.height(6.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("Banner Active", style = MaterialTheme.typography.bodyMedium, color = TextPrimary)
+                    Switch(checked = bannerActive, onCheckedChange = { bannerActive = it })
+                }
                 Spacer(modifier = Modifier.height(8.dp))
                 GradientPrimaryButton(
-                    text = "Update Home Banner",
-                    onClick = { vm.saveBanner("HOME", bannerTitle, bannerSub, "", true) },
+                    text = "Save $placement Banner",
+                    onClick = {
+                        vm.saveBanner(placement, bannerTitle, bannerSub, bannerImageUrl, bannerLinkUrl, bannerActive)
+                    },
                     modifier = Modifier.fillMaxWidth()
                 )
             }
@@ -418,7 +455,7 @@ fun AdminBannersAndReferralsTab(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
-                        Text("${com.commissionId} · +${com.commissionPoints} Pts", fontFamily = JetBrainsMono, fontSize = 12.sp, color = TextPrimary)
+                        Text("${com.commissionId} · +${com.commissionPoints} Points", fontFamily = JetBrainsMono, fontSize = 12.sp, color = TextPrimary)
                         Text("Source: ${com.sourceTransactionId} (${com.commissionPercent}%)", style = MaterialTheme.typography.bodySmall, color = TextSecondary)
                     }
                     if (com.status == "CREDITED") {
@@ -463,10 +500,19 @@ fun AdminSettingsAndLogsTab(
     var fee by remember(settings.withdrawalFeePoints) { mutableStateOf(settings.withdrawalFeePoints.toString()) }
     var rate by remember(settings.pointsPerRupee) { mutableStateOf(settings.pointsPerRupee.toString()) }
     var refPct by remember(settings.referralCommissionPercent) { mutableStateOf(settings.referralCommissionPercent.toString()) }
+    var attendanceTarget by remember(settings.dailyCheckinTarget) { mutableStateOf(settings.dailyCheckinTarget.toString()) }
+    var attendanceReward by remember(settings.checkinDefaultReward) { mutableStateOf(settings.checkinDefaultReward.toString()) }
+    var challengePool by remember(settings.challengeRewardPool) { mutableStateOf(settings.challengeRewardPool.toString()) }
+    var challengeBannerUrl by remember(settings.challengeBannerUrl) { mutableStateOf(settings.challengeBannerUrl) }
     var tgChannel by remember(settings.telegramChannelUrl) { mutableStateOf(settings.telegramChannelUrl) }
     var groupUrl by remember(settings.communityGroupUrl) { mutableStateOf(settings.communityGroupUrl) }
     var supportUrl by remember(settings.customerServiceUrl) { mutableStateOf(settings.customerServiceUrl) }
     var maintenance by remember(settings.maintenanceMode) { mutableStateOf(settings.maintenanceMode) }
+    var maintenanceMessage by remember(settings.maintenanceMessage) {
+        mutableStateOf(
+            settings.maintenanceMessage.ifBlank { "App is under maintenance. Please try again a few minutes later." }
+        )
+    }
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -475,17 +521,26 @@ fun AdminSettingsAndLogsTab(
     ) {
         item {
             GlassCard(modifier = Modifier.fillMaxWidth()) {
-                Text("App Settings", style = MaterialTheme.typography.titleMedium, color = TextPrimary)
+                Text("App & Reward Settings", style = MaterialTheme.typography.titleMedium, color = TextPrimary)
                 Spacer(modifier = Modifier.height(8.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(value = minWd, onValueChange = { minWd = it.filter { c -> c.isDigit() } }, label = { Text("Min WD Pts") }, modifier = Modifier.weight(1f))
-                    OutlinedTextField(value = fee, onValueChange = { fee = it.filter { c -> c.isDigit() } }, label = { Text("Fee Pts") }, modifier = Modifier.weight(1f))
+                    OutlinedTextField(value = minWd, onValueChange = { minWd = it.filter { c -> c.isDigit() } }, label = { Text("Min WD Points") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.weight(1f))
+                    OutlinedTextField(value = fee, onValueChange = { fee = it.filter { c -> c.isDigit() } }, label = { Text("Fee Points") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.weight(1f))
                 }
                 Spacer(modifier = Modifier.height(8.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(value = rate, onValueChange = { rate = it.filter { c -> c.isDigit() } }, label = { Text("Pts / ₹1") }, modifier = Modifier.weight(1f))
-                    OutlinedTextField(value = refPct, onValueChange = { refPct = it.filter { c -> c.isDigit() } }, label = { Text("Ref %") }, modifier = Modifier.weight(1f))
+                    OutlinedTextField(value = rate, onValueChange = { rate = it.filter { c -> c.isDigit() } }, label = { Text("Points / ₹1") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.weight(1f))
+                    OutlinedTextField(value = refPct, onValueChange = { refPct = it.filter { c -> c.isDigit() } }, label = { Text("Referral %") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.weight(1f))
                 }
+                Spacer(modifier = Modifier.height(8.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(value = attendanceTarget, onValueChange = { attendanceTarget = it.filter { c -> c.isDigit() } }, label = { Text("Daily Target") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.weight(1f))
+                    OutlinedTextField(value = attendanceReward, onValueChange = { attendanceReward = it.filter { c -> c.isDigit() } }, label = { Text("Daily Sign-In Points") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.weight(1f))
+                }
+                Spacer(modifier = Modifier.height(8.dp))
+                OutlinedTextField(value = challengePool, onValueChange = { challengePool = it.filter { c -> c.isDigit() } }, label = { Text("Challenge Reward Pool (Points)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), singleLine = true, modifier = Modifier.fillMaxWidth())
+                Spacer(modifier = Modifier.height(6.dp))
+                OutlinedTextField(value = challengeBannerUrl, onValueChange = { challengeBannerUrl = it }, label = { Text("Challenge Banner URL (https://...)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 Spacer(modifier = Modifier.height(8.dp))
                 OutlinedTextField(value = tgChannel, onValueChange = { tgChannel = it }, label = { Text("Telegram Channel URL") }, modifier = Modifier.fillMaxWidth())
                 Spacer(modifier = Modifier.height(6.dp))
@@ -498,9 +553,20 @@ fun AdminSettingsAndLogsTab(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("Maintenance Mode", style = MaterialTheme.typography.bodyMedium, color = TextPrimary)
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text("Maintenance Mode", style = MaterialTheme.typography.bodyMedium, color = TextPrimary)
+                        Text("Blocks users from opening any task or external link", style = MaterialTheme.typography.labelSmall, color = TextSecondary)
+                    }
                     Switch(checked = maintenance, onCheckedChange = { maintenance = it })
                 }
+                Spacer(modifier = Modifier.height(6.dp))
+                OutlinedTextField(
+                    value = maintenanceMessage,
+                    onValueChange = { if (it.length <= 280) maintenanceMessage = it },
+                    label = { Text("Maintenance Popup Message") },
+                    minLines = 2,
+                    modifier = Modifier.fillMaxWidth()
+                )
                 Spacer(modifier = Modifier.height(10.dp))
                 GradientPrimaryButton(
                     text = "Save Platform Settings",
@@ -512,10 +578,16 @@ fun AdminSettingsAndLogsTab(
                                 withdrawalFeePoints = fee.toLongOrNull() ?: 200L,
                                 pointsPerRupee = rate.toLongOrNull() ?: 60L,
                                 referralCommissionPercent = refPct.toLongOrNull() ?: 10L,
+                                dailyCheckinTarget = attendanceTarget.toLongOrNull() ?: 40L,
+                                checkinDefaultReward = attendanceReward.toLongOrNull() ?: 120L,
+                                challengeRewardPool = challengePool.toLongOrNull() ?: 2000L,
+                                challengeBannerUrl = challengeBannerUrl.trim(),
                                 telegramChannelUrl = tgChannel,
                                 communityGroupUrl = groupUrl,
                                 customerServiceUrl = supportUrl,
-                                maintenanceMode = maintenance
+                                maintenanceMode = maintenance,
+                                maintenanceMessage = maintenanceMessage.trim()
+                                    .ifBlank { "App is under maintenance. Please try again a few minutes later." }
                             )
                         )
                     },

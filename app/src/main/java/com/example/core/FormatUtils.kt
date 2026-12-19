@@ -16,9 +16,19 @@ import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
 import java.util.Locale
+import java.util.TimeZone
 import kotlin.math.abs
 
+enum class ChallengePhase { BEFORE_OPEN, LIVE, RESULT_PROCESSING }
+
+data class ChallengeCountdown(
+    val phase: ChallengePhase,
+    val label: String,
+    val remainingText: String
+)
+
 object FormatUtils {
+    private val istTimeZone = TimeZone.getTimeZone("Asia/Kolkata")
     private val secureRandom = SecureRandom()
     private val codeChars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
     private val inrFormat = DecimalFormat("0.00")
@@ -36,20 +46,27 @@ object FormatUtils {
 
     fun formatPoints(points: Long): String {
         val sign = if (points < 0) "-" else ""
-        return "$sign${String.format(Locale.US, "%,d", abs(points))} Pts"
+        return "$sign${String.format(Locale.US, "%,d", abs(points))} Points"
     }
 
-    fun todayDateKey(): String = dateKeyFor(Date())
+    /** Reward-day boundary resets daily at 4:00 AM IST (Asia/Kolkata). */
+    fun todayDateKey(): String {
+        val cal = Calendar.getInstance(istTimeZone)
+        cal.add(Calendar.HOUR_OF_DAY, -4)
+        return dateKeyFor(cal.time)
+    }
 
     fun yesterdayDateKey(): String {
-        val cal = Calendar.getInstance()
+        val cal = Calendar.getInstance(istTimeZone)
+        cal.add(Calendar.HOUR_OF_DAY, -4)
         cal.add(Calendar.DAY_OF_YEAR, -1)
         return dateKeyFor(cal.time)
     }
 
     fun last7DateKeys(): Set<String> {
         val result = mutableSetOf<String>()
-        val cal = Calendar.getInstance()
+        val cal = Calendar.getInstance(istTimeZone)
+        cal.add(Calendar.HOUR_OF_DAY, -4)
         repeat(7) {
             result.add(dateKeyFor(cal.time))
             cal.add(Calendar.DAY_OF_YEAR, -1)
@@ -57,8 +74,58 @@ object FormatUtils {
         return result
     }
 
-    fun dateKeyFor(date: Date): String =
-        SimpleDateFormat("yyyy-MM-dd", Locale.US).format(date)
+    fun last7DateKeysOrdered(): List<String> {
+        val result = mutableListOf<String>()
+        val cal = Calendar.getInstance(istTimeZone)
+        cal.add(Calendar.HOUR_OF_DAY, -4)
+        repeat(7) {
+            result.add(dateKeyFor(cal.time))
+            cal.add(Calendar.DAY_OF_YEAR, -1)
+        }
+        return result.reversed()
+    }
+
+    fun dateKeyFor(date: Date): String {
+        val fmt = SimpleDateFormat("yyyy-MM-dd", Locale.US)
+        fmt.timeZone = istTimeZone
+        return fmt.format(date)
+    }
+
+    /** Computes live LINKGO Challenge phase & countdown (Open 4:00 AM IST – Close 4:00 PM IST). */
+    fun challengeCountdown(): ChallengeCountdown {
+        val now = Calendar.getInstance(istTimeZone)
+        val hour = now.get(Calendar.HOUR_OF_DAY)
+        val openToday = (now.clone() as Calendar).apply {
+            set(Calendar.HOUR_OF_DAY, 4); set(Calendar.MINUTE, 0); set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
+        }
+        val closeToday = (now.clone() as Calendar).apply {
+            set(Calendar.HOUR_OF_DAY, 16); set(Calendar.MINUTE, 0); set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
+        }
+        val openTomorrow = (openToday.clone() as Calendar).apply { add(Calendar.DAY_OF_YEAR, 1) }
+
+        return when {
+            hour < 4 -> {
+                val diffMs = (openToday.timeInMillis - now.timeInMillis).coerceAtLeast(0L)
+                ChallengeCountdown(ChallengePhase.BEFORE_OPEN, "Opens at 4:00 AM IST", formatHms(diffMs))
+            }
+            hour < 16 -> {
+                val diffMs = (closeToday.timeInMillis - now.timeInMillis).coerceAtLeast(0L)
+                ChallengeCountdown(ChallengePhase.LIVE, "Live until 4:00 PM IST", formatHms(diffMs))
+            }
+            else -> {
+                val diffMs = (openTomorrow.timeInMillis - now.timeInMillis).coerceAtLeast(0L)
+                ChallengeCountdown(ChallengePhase.RESULT_PROCESSING, "Result Processing · Next opens 4:00 AM IST", formatHms(diffMs))
+            }
+        }
+    }
+
+    private fun formatHms(diffMs: Long): String {
+        val totalSec = diffMs / 1000L
+        val h = totalSec / 3600L
+        val m = (totalSec % 3600L) / 60L
+        val s = totalSec % 60L
+        return String.format(Locale.US, "%02d:%02d:%02d", h, m, s)
+    }
 
     fun formatDisplayDate(timestamp: Timestamp?): String {
         val date = timestamp?.toDate() ?: Date()
@@ -98,7 +165,7 @@ object FormatUtils {
 
     fun generateDisplayCode(uid: String): String {
         val hash = abs(uid.hashCode() % 9000) + 1000
-        return "MG$hash"
+        return "LG$hash"
     }
 
     fun generateShortId(prefix: String): String {
