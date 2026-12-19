@@ -62,6 +62,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
+import java.util.Locale
 import com.example.R
 import com.example.core.FormatUtils
 import com.example.core.LocalMesgoStrings
@@ -540,7 +541,7 @@ private fun UnifiedStatColumn(
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Text(
-            text = String.format("%,d", value),
+            text = String.format(Locale.US, "%,d", value),
             fontFamily = JetBrainsMono,
             fontWeight = FontWeight.ExtraBold,
             fontSize = 18.sp,
