@@ -11,6 +11,7 @@ import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FirebaseFirestoreException
+import com.google.firebase.firestore.Source
 import com.google.firebase.firestore.snapshots
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
@@ -364,33 +365,73 @@ class MesgoRepository(
         proofNote: String
     ): Result<String> {
         val uid = try { requireUserId() } catch (e: Exception) { return Result.failure(e) }
-        if (task.id.isBlank()) return Result.failure(IllegalArgumentException("Invalid task reference."))
-        val subId = "${uid}_${task.id}"
+        val cleanTaskId = task.id.trim()
+        if (cleanTaskId.isBlank() || !cleanTaskId.matches(Regex("^[a-zA-Z0-9_\\-]+$"))) {
+            return Result.failure(IllegalArgumentException("Invalid task reference."))
+        }
+        if (proofBase64.isBlank()) {
+            return Result.failure(IllegalArgumentException("Please select a proof screenshot first."))
+        }
+        if (proofBase64.length > 175_000) {
+            return Result.failure(IllegalArgumentException("Screenshot is too large. Please pick a smaller image."))
+        }
+
+        val subId = "${uid}_${cleanTaskId}"
         val txId = FormatUtils.generateShortId("TXN")
         val path = "taskSubmissions/$subId"
         return try {
-            val existingSnap = db.collection("taskSubmissions").document(subId).get().await()
-            if (existingSnap.exists()) {
-                return Result.failure(IllegalStateException("You have already submitted proof for this task."))
+            // Read the live task doc so rewardPoints always matches the server rule check
+            val taskSnap = runCatching {
+                db.collection("tasks").document(cleanTaskId).get(Source.SERVER).await()
+            }.getOrElse {
+                db.collection("tasks").document(cleanTaskId).get().await()
             }
+            if (!taskSnap.exists()) {
+                return Result.failure(IllegalStateException("This task is no longer available."))
+            }
+            val liveActive = taskSnap.getBoolean("active") ?: true
+            if (!liveActive) {
+                return Result.failure(IllegalStateException("This task has been paused by admin."))
+            }
+            val liveRewardPoints = taskSnap.getLong("rewardPoints") ?: task.rewardPoints
+            val liveTitle = taskSnap.getString("title")?.ifBlank { task.title } ?: task.title
+            val liveCode = taskSnap.getString("taskCode")?.ifBlank { task.taskCode } ?: task.taskCode
+
             val payload = mapOf(
                 "transactionId" to txId,
                 "userId" to uid,
                 "userDisplayCode" to userDisplayCode.take(24),
-                "taskId" to task.id,
-                "taskCode" to task.taskCode.take(32),
-                "taskTitle" to task.title.take(120),
-                "rewardPoints" to task.rewardPoints,
-                "proofPreviewBase64" to proofBase64.take(175_000),
+                "taskId" to cleanTaskId,
+                "taskCode" to liveCode.take(32),
+                "taskTitle" to liveTitle.ifBlank { "LinkGo Task" }.take(120),
+                "rewardPoints" to liveRewardPoints,
+                "proofPreviewBase64" to proofBase64,
                 "proofNote" to proofNote.trim().take(300),
                 "status" to "PENDING",
                 "createdAt" to FieldValue.serverTimestamp(),
                 "updatedAt" to FieldValue.serverTimestamp()
             )
+            // Write directly without pre-flight .get() because Firestore rules deny get on missing docs
             db.collection("taskSubmissions").document(subId).set(payload).await()
             Result.success(txId)
         } catch (e: CancellationException) {
             throw e
+        } catch (e: FirebaseFirestoreException) {
+            if (e.code == FirebaseFirestoreException.Code.PERMISSION_DENIED) {
+                val alreadySubmitted = runCatching {
+                    db.collection("taskSubmissions")
+                        .whereEqualTo("userId", uid)
+                        .get()
+                        .await()
+                        .documents
+                        .any { it.getString("taskId") == cleanTaskId }
+                }.getOrDefault(false)
+                if (alreadySubmitted) {
+                    return Result.failure(IllegalStateException("You have already submitted proof for this task."))
+                }
+            }
+            handleFirestoreError(e, OperationType.CREATE, path)
+            Result.failure(e)
         } catch (e: Exception) {
             handleFirestoreError(e, OperationType.CREATE, path)
             Result.failure(e)
@@ -491,10 +532,7 @@ class MesgoRepository(
         val dayNum = (profile.streakDays % 28L) + 1L
         val reward = settings.checkinDefaultReward.coerceAtLeast(120L)
         return try {
-            val snap = db.collection("dailyCheckins").document(checkinId).get().await()
-            if (snap.exists()) {
-                return Result.failure(IllegalStateException("You have already claimed today's check-in reward."))
-            }
+            // Avoid pre-flight .get() on a missing doc (denied by resource.data.userId rule)
             db.collection("dailyCheckins").document(checkinId).set(
                 mapOf(
                     "userId" to uid,
@@ -509,6 +547,22 @@ class MesgoRepository(
             Result.success(reward)
         } catch (e: CancellationException) {
             throw e
+        } catch (e: FirebaseFirestoreException) {
+            if (e.code == FirebaseFirestoreException.Code.PERMISSION_DENIED) {
+                val alreadyClaimed = runCatching {
+                    db.collection("dailyCheckins")
+                        .whereEqualTo("userId", uid)
+                        .get()
+                        .await()
+                        .documents
+                        .any { it.getString("dateKey") == dateKey }
+                }.getOrDefault(false)
+                if (alreadyClaimed) {
+                    return Result.failure(IllegalStateException("You have already claimed today's check-in reward."))
+                }
+            }
+            handleFirestoreError(e, OperationType.CREATE, "dailyCheckins/$checkinId")
+            Result.failure(e)
         } catch (e: Exception) {
             handleFirestoreError(e, OperationType.CREATE, "dailyCheckins/$checkinId")
             Result.failure(e)

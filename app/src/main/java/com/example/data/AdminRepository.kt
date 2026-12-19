@@ -144,7 +144,7 @@ class AdminRepository(
         val docId = existingId?.takeIf { it.isNotBlank() } ?: FormatUtils.generateShortId("TSK")
         return try {
             val payload = mutableMapOf<String, Any>(
-                "taskCode" to taskCode.trim().ifBlank { FormatUtils.generateShortId("MGT") }.take(32),
+                "taskCode" to taskCode.trim().ifBlank { FormatUtils.generateShortId("LGT") }.take(32),
                 "title" to title.trim().take(120),
                 "category" to (if (category in listOf("WEBSITE", "WHATSAPP", "PROMO")) category else "WEBSITE"),
                 "description" to description.trim().take(1000),
@@ -237,7 +237,7 @@ class AdminRepository(
                     val docId = FormatUtils.generateShortId("TSK")
                     db.collection("tasks").document(docId).set(
                         mapOf(
-                            "taskCode" to FormatUtils.generateShortId("MG"),
+                            "taskCode" to FormatUtils.generateShortId("LG"),
                             "title" to title.take(120),
                             "category" to category,
                             "description" to "Open the assigned link, complete the task, and submit screenshot proof.",

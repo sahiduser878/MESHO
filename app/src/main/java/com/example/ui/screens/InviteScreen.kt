@@ -29,6 +29,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -65,6 +66,7 @@ import com.example.ui.theme.SuccessSoft
 import com.example.ui.theme.SurfaceWhite
 import com.example.ui.theme.TextPrimary
 import com.example.ui.theme.TextSecondary
+import com.example.ui.theme.TurquoiseAccent
 
 @Composable
 fun InviteScreen(
@@ -84,6 +86,13 @@ fun InviteScreen(
     val totalComm = credited.sumOf { it.commissionPoints }
     val todayComm = credited.filter { it.dateKey == todayKey }.sumOf { it.commissionPoints }
     val yesterdayComm = credited.filter { it.dateKey == yesterdayKey }.sumOf { it.commissionPoints }
+
+    val last7 = remember { FormatUtils.last7DateKeysOrdered() }
+    val dailyCommSeries = remember(credited, last7) {
+        last7.map { day ->
+            day.takeLast(2) to credited.filter { it.dateKey == day }.sumOf { it.commissionPoints }
+        }
+    }
 
     Column(modifier = Modifier.fillMaxSize()) {
         GradientHeaderBar(
@@ -140,7 +149,68 @@ fun InviteScreen(
                 }
             }
 
-            // Referral Code & Link Card
+            // Total Commission Chart & Referral Statistics (Top)
+            item {
+                GlassCard(modifier = Modifier.fillMaxWidth(), cornerRadius = 20.dp) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column {
+                            Text(
+                                "Total Commission Chart",
+                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                                color = TextPrimary
+                            )
+                            Text(
+                                "Last 7 reward days · direct commission",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = TextSecondary
+                            )
+                        }
+                        StatusPill(
+                            label = FormatUtils.formatPoints(totalComm),
+                            backgroundColor = SuccessSoft,
+                            contentColor = SuccessEmerald
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(12.dp))
+                    SimpleBarChart(
+                        data = dailyCommSeries,
+                        barColor = TurquoiseAccent
+                    )
+                }
+            }
+
+            // Full-Text Commission & Referral Statistics
+            item {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        SmallStatCard(Modifier.weight(1f), "Total Commission Earned", FormatUtils.formatPoints(totalComm))
+                        SmallStatCard(Modifier.weight(1f), "Today's Commission Earned", FormatUtils.formatPoints(todayComm))
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        SmallStatCard(Modifier.weight(1f), "Yesterday's Commission Earned", FormatUtils.formatPoints(yesterdayComm))
+                        SmallStatCard(Modifier.weight(1f), "Total Direct Referrals", "${referrals.size}")
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        SmallStatCard(Modifier.weight(1f), "Active Direct Referrals", "${referrals.count { it.active }}")
+                        SmallStatCard(Modifier.weight(1f), "Approved Commission", FormatUtils.formatInr(totalComm, settings.pointsPerRupee))
+                    }
+                }
+            }
+
+            // Referral Code & Link Card (Moved Below Stats & Chart)
             item {
                 GlassCard(modifier = Modifier.fillMaxWidth()) {
                     Text("Your 6-Character Invitation Code", style = MaterialTheme.typography.titleSmall, color = TextSecondary)
@@ -210,33 +280,6 @@ fun InviteScreen(
                             label = "Facebook",
                             onClick = { FormatUtils.shareText(context, shareMessage, "com.facebook.katana") }
                         )
-                    }
-                }
-            }
-
-            // Full-Text Commission & Referral Statistics
-            item {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        SmallStatCard(Modifier.weight(1f), "Total Commission Earned", FormatUtils.formatPoints(totalComm))
-                        SmallStatCard(Modifier.weight(1f), "Today's Commission Earned", FormatUtils.formatPoints(todayComm))
-                    }
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        SmallStatCard(Modifier.weight(1f), "Yesterday's Commission Earned", FormatUtils.formatPoints(yesterdayComm))
-                        SmallStatCard(Modifier.weight(1f), "Total Direct Referrals", "${referrals.size}")
-                    }
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        SmallStatCard(Modifier.weight(1f), "Active Direct Referrals", "${referrals.count { it.active }}")
-                        SmallStatCard(Modifier.weight(1f), "Approved Commission", FormatUtils.formatInr(totalComm, settings.pointsPerRupee))
                     }
                 }
             }

@@ -33,6 +33,8 @@ import com.example.viewmodel.MesgoViewModel
 import com.google.firebase.Firebase
 import com.google.firebase.auth.auth
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.FirebaseFirestoreSettings
+import com.google.firebase.firestore.PersistentCacheSettings
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -103,7 +105,13 @@ private fun MesgoAppRoot() {
                             "APPLICATION_KEY missing from CreationExtras"
                         }
                         val databaseId = app.getString(R.string.firestore_database_id)
-                        val db = FirebaseFirestore.getInstance(databaseId)
+                        val db = FirebaseFirestore.getInstance(databaseId).apply {
+                            runCatching {
+                                firestoreSettings = FirebaseFirestoreSettings.Builder()
+                                    .setLocalCacheSettings(PersistentCacheSettings.newBuilder().build())
+                                    .build()
+                            }
+                        }
                         MesgoViewModel(MesgoRepository(db), uid)
                     }
                 }

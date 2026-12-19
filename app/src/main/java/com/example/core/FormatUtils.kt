@@ -214,29 +214,88 @@ object FormatUtils {
         }
     }
 
+    /** Formats countdown duration as MM:SS (e.g. 19:58). */
+    fun formatCountdownMmSs(remainingMs: Long): String {
+        val totalSec = (remainingMs / 1000L).coerceAtLeast(0L)
+        val m = totalSec / 60L
+        val s = totalSec % 60L
+        return String.format(Locale.US, "%02d:%02d", m, s)
+    }
+
+    /** Formats elapsed completion duration as compact human text (e.g. 02m 15s). */
+    fun formatElapsedLabel(elapsedMs: Long): String {
+        val totalSec = (elapsedMs / 1000L).coerceAtLeast(1L)
+        val m = totalSec / 60L
+        val s = totalSec % 60L
+        return if (m > 0L) {
+            String.format(Locale.US, "%02dm %02ds", m, s)
+        } else {
+            String.format(Locale.US, "%02ds", s)
+        }
+    }
+
+    private val timeTagRegex = Regex("^\\[Time:\\s*([^\\]]+)\\]\\s*")
+
+    /** Extracts optional `[Time: 02m 15s]` prefix stored in proofNote for Admin & History display. */
+    fun extractCompletionTimeTag(proofNote: String): Pair<String?, String> {
+        val trimmed = proofNote.trim()
+        val match = timeTagRegex.find(trimmed) ?: return null to trimmed
+        val label = match.groupValues[1].trim().takeIf { it.isNotBlank() }
+        val rest = trimmed.removeRange(match.range).trim()
+        return label to rest
+    }
+
     /**
      * Compresses a user-selected screenshot URI (from Android Photo Picker) into a bounded
-     * JPEG Base64 string suitable for fast admin proof preview inside Firestore (<120 KB).
+     * JPEG Base64 string using inSampleSize for fast off-thread encoding well under
+     * Firestore's 180,000-character rule limit.
      */
     fun compressImageUriToBase64(context: Context, uri: Uri, maxDim: Int = 560): String? {
         return try {
-            val input = context.contentResolver.openInputStream(uri) ?: return null
-            val original = input.use { BitmapFactory.decodeStream(it) } ?: return null
+            val boundsOpts = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            context.contentResolver.openInputStream(uri)?.use {
+                BitmapFactory.decodeStream(it, null, boundsOpts)
+            } ?: return null
+            if (boundsOpts.outWidth <= 0 || boundsOpts.outHeight <= 0) return null
+
+            var sampleSize = 1
+            var halfW = boundsOpts.outWidth / 2
+            var halfH = boundsOpts.outHeight / 2
+            while (halfW / sampleSize >= maxDim || halfH / sampleSize >= maxDim) {
+                sampleSize *= 2
+            }
+
+            val decodeOpts = BitmapFactory.Options().apply {
+                inSampleSize = sampleSize.coerceAtLeast(1)
+            }
+            val original = context.contentResolver.openInputStream(uri)?.use {
+                BitmapFactory.decodeStream(it, null, decodeOpts)
+            } ?: return null
+
             val scale = minOf(1f, maxDim.toFloat() / maxOf(original.width, original.height).toFloat())
             val width = (original.width * scale).toInt().coerceAtLeast(1)
             val height = (original.height * scale).toInt().coerceAtLeast(1)
-            val resized = Bitmap.createScaledBitmap(original, width, height, true)
-            var quality = 68
+            val resized = if (scale < 0.99f) {
+                Bitmap.createScaledBitmap(original, width, height, true)
+            } else {
+                original
+            }
+
+            var quality = 66
             var bytes: ByteArray
             do {
                 val out = ByteArrayOutputStream()
                 resized.compress(Bitmap.CompressFormat.JPEG, quality, out)
                 bytes = out.toByteArray()
                 quality -= 12
-            } while (bytes.size > 95_000 && quality >= 24)
+            } while (bytes.size > 90_000 && quality >= 20)
+
             if (resized != original) resized.recycle()
             original.recycle()
-            if (bytes.size > 120_000) null else Base64.encodeToString(bytes, Base64.NO_WRAP)
+
+            if (bytes.size > 115_000) return null
+            val encoded = Base64.encodeToString(bytes, Base64.NO_WRAP)
+            if (encoded.length > 170_000) null else encoded
         } catch (_: Exception) {
             null
         }

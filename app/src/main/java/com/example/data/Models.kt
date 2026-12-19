@@ -58,7 +58,7 @@ data class TaskItem(
     val instructions: String = "",
     val url: String = "",
     val logoUrl: String = "",
-    val rewardPoints: Long = 15L,
+    val rewardPoints: Long = 50L,
     val dailyLimit: Long = 100L,
     val assignmentType: String = "ALL", // ALL, SPECIFIC
     val assignedUserId: String = "",
@@ -256,7 +256,7 @@ data class AppSettings(
     val checkinDay1Reward: Long = 120L,
     val checkinDay3Reward: Long = 120L,
     val checkinDefaultReward: Long = 120L,
-    val defaultTaskReward: Long = 15L,
+    val defaultTaskReward: Long = 50L,
     val referralEnabled: Boolean = true,
     val referralCommissionPercent: Long = 10L,
     val maxDailyReferralCommission: Long = 5000L,

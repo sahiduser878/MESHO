@@ -233,7 +233,7 @@ fun AdminDashboardScreen(
                         }
                     }
                 }
-                "TASKS" -> AdminTasksTab(tasks, busy, adminViewModel)
+                "TASKS" -> AdminTasksTab(tasks, users, busy, adminViewModel)
                 "PROOFS" -> AdminProofsTab(submissions, settings, busy, adminViewModel)
                 "WITHDRAWALS" -> AdminWithdrawalsTab(withdrawals, busy, adminViewModel)
                 "BANNERS" -> AdminBannersAndReferralsTab(referrals, commissions, tickets, adminViewModel)

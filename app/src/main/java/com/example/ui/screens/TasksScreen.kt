@@ -1,10 +1,10 @@
 package com.example.ui.screens
 
+import android.content.Context
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -30,6 +30,7 @@ import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.CloudUpload
 import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.TaskAlt
+import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -45,9 +46,12 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -87,6 +91,13 @@ import com.example.ui.theme.TextPrimary
 import com.example.ui.theme.TextSecondary
 import com.example.ui.theme.WarningAmber
 import com.example.ui.theme.WarningSoft
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+private const val TASK_TIMER_LIMIT_MS = 20L * 60L * 1000L // 20 minutes
+private const val TIMER_PREFS_NAME = "linkgo_task_timers"
 
 @Composable
 fun TasksScreen(
@@ -103,8 +114,22 @@ fun TasksScreen(
 ) {
     val context = LocalContext.current
     val s = LocalMesgoStrings.current
+    val timerPrefs = remember(context) { context.getSharedPreferences(TIMER_PREFS_NAME, Context.MODE_PRIVATE) }
     var selectedTab by remember(initialTab) { mutableStateOf(initialTab) }
     var activeTaskForProof by remember { mutableStateOf<TaskItem?>(null) }
+
+    // Live 1-second clock used to compute remaining & elapsed time for all active tasks
+    var nowMs by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(1000L)
+            nowMs = System.currentTimeMillis()
+        }
+    }
+
+    val timerKey: (String) -> String = { taskId -> "${profile.userId}_$taskId" }
+    val getStartTime: (String) -> Long = { taskId -> timerPrefs.getLong(timerKey(taskId), 0L) }
+    var timerRevision by remember { mutableLongStateOf(0L) }
 
     val submissionByTaskId = remember(submissions) {
         submissions.associateBy { it.taskId }
@@ -116,7 +141,7 @@ fun TasksScreen(
     Column(modifier = Modifier.fillMaxSize()) {
         GradientHeaderBar(
             title = s.taskList,
-            subtitle = "${settings.pointsPerRupee} Points = ₹1 · Up to ${settings.dailyTaskLimit} tasks daily"
+            subtitle = "${settings.pointsPerRupee} Points = ₹1 · Complete within 20 min after starting"
         )
 
         LazyColumn(
@@ -187,7 +212,7 @@ fun TasksScreen(
                         EmptyStatePanel(
                             icon = Icons.Filled.TaskAlt,
                             title = "No Submissions Yet",
-                            message = "Start a task and upload screenshot proof to track verification status here."
+                            message = "Start a task and upload screenshot proof within 20 minutes to track status here."
                         )
                     }
                 } else {
@@ -231,18 +256,44 @@ fun TasksScreen(
                         } else {
                             items(filtered, key = { it.id }) { task ->
                                 val sub = submissionByTaskId[task.id]
+                                val startedAt = remember(task.id, timerRevision) { getStartTime(task.id) }
+                                val remainingMs = if (startedAt > 0L) {
+                                    (TASK_TIMER_LIMIT_MS - (nowMs - startedAt)).coerceAtLeast(0L)
+                                } else {
+                                    null
+                                }
+                                val isExpired = startedAt > 0L && remainingMs == 0L
+
                                 TaskItemCard(
                                     task = task,
                                     submission = sub,
                                     pointsPerRupee = settings.pointsPerRupee,
+                                    remainingMs = remainingMs,
+                                    isExpired = isExpired,
                                     onStart = {
                                         if (settings.maintenanceMode && !isAdmin) {
                                             onBlockedByMaintenance()
-                                        } else if (!FormatUtils.openSafeUrl(context, task.url)) {
-                                            onShowNotice("Invalid task link.")
+                                        } else {
+                                            if (FormatUtils.openSafeUrl(context, task.url)) {
+                                                // Start the 20-minute timer on first click
+                                                if (getStartTime(task.id) == 0L) {
+                                                    val ts = System.currentTimeMillis()
+                                                    timerPrefs.edit().putLong(timerKey(task.id), ts).apply()
+                                                    nowMs = ts
+                                                    timerRevision += 1L
+                                                }
+                                            } else {
+                                                onShowNotice("Invalid task link.")
+                                            }
                                         }
                                     },
-                                    onUploadProof = { activeTaskForProof = task }
+                                    onUploadProof = {
+                                        if (isExpired) {
+                                            onShowNotice("20-minute time limit expired. Reward is no longer available for this task.")
+                                        } else {
+                                            activeTaskForProof = task
+                                        }
+                                    }
                                 )
                             }
                         }
@@ -254,12 +305,37 @@ fun TasksScreen(
 
     val proofTask = activeTaskForProof
     if (proofTask != null) {
+        val startedAt = remember(proofTask.id, timerRevision) { getStartTime(proofTask.id) }
+        val remainingMs = if (startedAt > 0L) {
+            (TASK_TIMER_LIMIT_MS - (nowMs - startedAt)).coerceAtLeast(0L)
+        } else {
+            null
+        }
+        val isExpired = startedAt > 0L && remainingMs == 0L
+
         ProofUploadDialog(
             task = proofTask,
             isBusy = isBusy,
+            remainingMs = remainingMs,
+            isExpired = isExpired,
             onDismiss = { activeTaskForProof = null },
             onSubmit = { base64, note ->
-                onSubmitProof(proofTask, base64, note) {
+                val submitAt = System.currentTimeMillis()
+                val elapsedMs = if (startedAt > 0L) (submitAt - startedAt).coerceAtLeast(1000L) else 0L
+                if (startedAt > 0L && elapsedMs > TASK_TIMER_LIMIT_MS) {
+                    onShowNotice("Time expired (20m limit) — reward unavailable for this attempt.")
+                    return@ProofUploadDialog
+                }
+                val finalNote = if (elapsedMs > 0L) {
+                    val tag = "[Time: ${FormatUtils.formatElapsedLabel(elapsedMs)}] "
+                    val maxNoteLen = (300 - tag.length).coerceAtLeast(0)
+                    (tag + note.trim().take(maxNoteLen)).trim()
+                } else {
+                    note.trim().take(300)
+                }
+                onSubmitProof(proofTask, base64, finalNote) {
+                    timerPrefs.edit().remove(timerKey(proofTask.id)).apply()
+                    timerRevision += 1L
                     activeTaskForProof = null
                 }
             }
@@ -272,6 +348,8 @@ private fun TaskItemCard(
     task: TaskItem,
     submission: TaskSubmission?,
     pointsPerRupee: Long,
+    remainingMs: Long?,
+    isExpired: Boolean,
     onStart: () -> Unit,
     onUploadProof: () -> Unit
 ) {
@@ -305,10 +383,11 @@ private fun TaskItemCard(
                         color = OceanBlue,
                         fontWeight = FontWeight.Bold
                     )
-                    when (submission?.status) {
-                        "PENDING" -> StatusPill("Pending", WarningSoft, WarningAmber)
-                        "APPROVED" -> StatusPill("Approved", SuccessSoft, SuccessEmerald)
-                        "REJECTED" -> StatusPill("Rejected", DangerSoft, DangerRose)
+                    when {
+                        submission?.status == "PENDING" -> StatusPill("Pending", WarningSoft, WarningAmber)
+                        submission?.status == "APPROVED" -> StatusPill("Approved", SuccessSoft, SuccessEmerald)
+                        submission?.status == "REJECTED" -> StatusPill("Rejected", DangerSoft, DangerRose)
+                        isExpired -> StatusPill("Expired", DangerSoft, DangerRose)
                         else -> StatusPill("Available", SkyMist, SapphirePrimary)
                     }
                 }
@@ -326,7 +405,7 @@ private fun TaskItemCard(
                     fontFamily = JetBrainsMono,
                     fontWeight = FontWeight.ExtraBold,
                     fontSize = 18.sp,
-                    color = SuccessEmerald
+                    color = if (isExpired && submission == null) TextSecondary else SuccessEmerald
                 )
                 Text(
                     text = FormatUtils.formatInr(task.rewardPoints, pointsPerRupee),
@@ -341,6 +420,34 @@ private fun TaskItemCard(
             style = MaterialTheme.typography.bodySmall,
             color = TextSecondary
         )
+
+        // Live 20-minute countdown banner once user starts task
+        if (submission == null && remainingMs != null) {
+            Spacer(modifier = Modifier.height(8.dp))
+            val bg = if (isExpired || remainingMs < 180_000L) DangerSoft else WarningSoft
+            val fg = if (isExpired || remainingMs < 180_000L) DangerRose else WarningAmber
+            Surface(shape = RoundedCornerShape(10.dp), color = bg, modifier = Modifier.fillMaxWidth()) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Icon(Icons.Filled.Timer, contentDescription = null, tint = fg, modifier = Modifier.size(16.dp))
+                    Text(
+                        text = if (isExpired) {
+                            "Time expired (20m limit) — coins unavailable for this attempt"
+                        } else {
+                            "Time left: ${FormatUtils.formatCountdownMmSs(remainingMs)} (submit proof within 20 min)"
+                        },
+                        fontFamily = JetBrainsMono,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = fg
+                    )
+                }
+            }
+        }
+
         if (submission?.status == "REJECTED" && submission.rejectionReason.isNotBlank()) {
             Spacer(modifier = Modifier.height(8.dp))
             Surface(shape = RoundedCornerShape(10.dp), color = DangerSoft) {
@@ -354,29 +461,42 @@ private fun TaskItemCard(
         }
         Spacer(modifier = Modifier.height(12.dp))
         if (submission == null) {
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                OutlinedButton(
-                    onClick = onStart,
-                    shape = RoundedCornerShape(14.dp),
-                    modifier = Modifier.weight(1f).height(48.dp).testTag("open_task_${task.taskCode}")
-                ) {
-                    Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = null, modifier = Modifier.size(16.dp))
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text("Start Task")
-                }
+            if (isExpired) {
                 Button(
-                    onClick = onUploadProof,
+                    onClick = {},
+                    enabled = false,
                     shape = RoundedCornerShape(14.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = OceanBlue),
-                    modifier = Modifier.weight(1f).height(48.dp).testTag("upload_proof_${task.taskCode}")
+                    modifier = Modifier.fillMaxWidth().height(48.dp).testTag("expired_task_${task.taskCode}")
                 ) {
-                    Icon(
-                        Icons.Filled.CloudUpload,
-                        contentDescription = null,
-                        modifier = Modifier.size(16.dp)
-                    )
+                    Icon(Icons.Filled.Timer, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text("Submit Proof")
+                    Text("Time Expired · Proof Closed")
+                }
+            } else {
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    OutlinedButton(
+                        onClick = onStart,
+                        shape = RoundedCornerShape(14.dp),
+                        modifier = Modifier.weight(1f).height(48.dp).testTag("open_task_${task.taskCode}")
+                    ) {
+                        Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(if (remainingMs == null) "Start Task" else "Open Link")
+                    }
+                    Button(
+                        onClick = onUploadProof,
+                        shape = RoundedCornerShape(14.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = OceanBlue),
+                        modifier = Modifier.weight(1f).height(48.dp).testTag("upload_proof_${task.taskCode}")
+                    ) {
+                        Icon(
+                            Icons.Filled.CloudUpload,
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text("Submit Proof")
+                    }
                 }
             }
         } else {
@@ -406,6 +526,9 @@ private fun SubmissionHistoryCard(sub: TaskSubmission, pointsPerRupee: Long) {
         "REJECTED" -> DangerSoft to DangerRose
         else -> WarningSoft to WarningAmber
     }
+    val (completionTime, cleanNote) = remember(sub.proofNote) {
+        FormatUtils.extractCompletionTimeTag(sub.proofNote)
+    }
     GlassCard(modifier = Modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -424,13 +547,31 @@ private fun SubmissionHistoryCard(sub: TaskSubmission, pointsPerRupee: Long) {
             StatusPill(sub.status, bg, fg)
         }
         Spacer(modifier = Modifier.height(6.dp))
-        Text(
-            text = "Reward: ${FormatUtils.formatPoints(sub.rewardPoints)} (${FormatUtils.formatInr(sub.rewardPoints, pointsPerRupee)})",
-            style = MaterialTheme.typography.bodySmall,
-            color = OceanBlue,
-            fontWeight = FontWeight.SemiBold
-        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = "Reward: ${FormatUtils.formatPoints(sub.rewardPoints)} (${FormatUtils.formatInr(sub.rewardPoints, pointsPerRupee)})",
+                style = MaterialTheme.typography.bodySmall,
+                color = OceanBlue,
+                fontWeight = FontWeight.SemiBold
+            )
+            if (!completionTime.isNullOrBlank()) {
+                StatusPill("⏱ $completionTime", SkyMist, SapphirePrimary)
+            }
+        }
+        if (cleanNote.isNotBlank()) {
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(
+                text = "Note: $cleanNote",
+                style = MaterialTheme.typography.bodySmall,
+                color = TextSecondary
+            )
+        }
         if (sub.rejectionReason.isNotBlank()) {
+            Spacer(modifier = Modifier.height(4.dp))
             Text(
                 text = "Reason: ${sub.rejectionReason}",
                 style = MaterialTheme.typography.bodySmall,
@@ -444,12 +585,16 @@ private fun SubmissionHistoryCard(sub: TaskSubmission, pointsPerRupee: Long) {
 private fun ProofUploadDialog(
     task: TaskItem,
     isBusy: Boolean,
+    remainingMs: Long?,
+    isExpired: Boolean,
     onDismiss: () -> Unit,
     onSubmit: (proofBase64: String, note: String) -> Unit
 ) {
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     var note by remember { mutableStateOf("") }
     var proofBase64 by remember { mutableStateOf("") }
+    var isCompressing by remember { mutableStateOf(false) }
     var pickerError by remember { mutableStateOf<String?>(null) }
     val previewBitmap = remember(proofBase64) { FormatUtils.decodeBase64ToBitmap(proofBase64) }
 
@@ -458,12 +603,19 @@ private fun ProofUploadDialog(
         contract = ActivityResultContracts.PickVisualMedia()
     ) { uri ->
         if (uri != null) {
-            val encoded = FormatUtils.compressImageUriToBase64(context, uri)
-            if (encoded != null) {
-                proofBase64 = encoded
-                pickerError = null
-            } else {
-                pickerError = "Could not compress image. Try a smaller screenshot."
+            isCompressing = true
+            pickerError = null
+            scope.launch {
+                val encoded = withContext(Dispatchers.IO) {
+                    FormatUtils.compressImageUriToBase64(context, uri)
+                }
+                isCompressing = false
+                if (encoded != null) {
+                    proofBase64 = encoded
+                    pickerError = null
+                } else {
+                    pickerError = "Could not compress image. Try a smaller screenshot."
+                }
             }
         }
     }
@@ -482,34 +634,72 @@ private fun ProofUploadDialog(
                     fontWeight = FontWeight.SemiBold,
                     color = OceanBlue
                 )
+                if (remainingMs != null) {
+                    val bg = if (isExpired || remainingMs < 180_000L) DangerSoft else WarningSoft
+                    val fg = if (isExpired || remainingMs < 180_000L) DangerRose else WarningAmber
+                    Surface(shape = RoundedCornerShape(10.dp), color = bg, modifier = Modifier.fillMaxWidth()) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Icon(Icons.Filled.Timer, contentDescription = null, tint = fg, modifier = Modifier.size(15.dp))
+                            Text(
+                                text = if (isExpired) {
+                                    "Time expired (20m limit) — reward unavailable"
+                                } else {
+                                    "Time left: ${FormatUtils.formatCountdownMmSs(remainingMs)}"
+                                },
+                                fontFamily = JetBrainsMono,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = fg
+                            )
+                        }
+                    }
+                }
                 Surface(
                     shape = RoundedCornerShape(14.dp),
                     color = SkyMist,
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(140.dp)
-                        .clickable {
+                        .clickable(enabled = !isCompressing && !isExpired) {
                             photoPicker.launch(
                                 PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
                             )
                         }
                 ) {
-                    if (previewBitmap != null) {
-                        Image(
-                            bitmap = previewBitmap.asImageBitmap(),
-                            contentDescription = "Selected proof screenshot",
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier.fillMaxSize()
-                        )
-                    } else {
-                        Column(
-                            modifier = Modifier.fillMaxSize(),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.Center
-                        ) {
-                            Icon(Icons.Filled.CloudUpload, contentDescription = null, tint = OceanBlue, modifier = Modifier.size(32.dp))
-                            Spacer(modifier = Modifier.height(6.dp))
-                            Text("Tap to select screenshot", style = MaterialTheme.typography.labelMedium, color = SapphirePrimary)
+                    when {
+                        isCompressing -> {
+                            Column(
+                                modifier = Modifier.fillMaxSize(),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.Center
+                            ) {
+                                CircularProgressIndicator(color = OceanBlue, modifier = Modifier.size(28.dp))
+                                Spacer(modifier = Modifier.height(8.dp))
+                                Text("Optimizing screenshot...", style = MaterialTheme.typography.labelMedium, color = SapphirePrimary)
+                            }
+                        }
+                        previewBitmap != null -> {
+                            Image(
+                                bitmap = previewBitmap.asImageBitmap(),
+                                contentDescription = "Selected proof screenshot",
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier.fillMaxSize()
+                            )
+                        }
+                        else -> {
+                            Column(
+                                modifier = Modifier.fillMaxSize(),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.Center
+                            ) {
+                                Icon(Icons.Filled.CloudUpload, contentDescription = null, tint = OceanBlue, modifier = Modifier.size(32.dp))
+                                Spacer(modifier = Modifier.height(6.dp))
+                                Text("Tap to select screenshot", style = MaterialTheme.typography.labelMedium, color = SapphirePrimary)
+                            }
                         }
                     }
                 }
@@ -518,7 +708,7 @@ private fun ProofUploadDialog(
                 }
                 OutlinedTextField(
                     value = note,
-                    onValueChange = { if (it.length <= 280) note = it },
+                    onValueChange = { if (it.length <= 260) note = it },
                     label = { Text("Note / Reference (optional)") },
                     modifier = Modifier.fillMaxWidth(),
                     maxLines = 2
@@ -529,7 +719,7 @@ private fun ProofUploadDialog(
             GradientPrimaryButton(
                 text = "Submit",
                 loading = isBusy,
-                enabled = proofBase64.isNotBlank(),
+                enabled = proofBase64.isNotBlank() && !isCompressing && !isExpired,
                 onClick = { onSubmit(proofBase64, note) },
                 modifier = Modifier.width(120.dp)
             )

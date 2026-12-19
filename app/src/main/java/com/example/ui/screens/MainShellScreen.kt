@@ -370,65 +370,59 @@ fun MainShellScreen(
                         snackbarHost = { SnackbarHost(snackbarHostState) },
                         bottomBar = {
                             if (!isExpanded && subRoute == SubRoute.NONE) {
-                                // Floating Curved Pill Bottom Navigation Bar
-                                Box(
+                                // Plain Edge-to-Edge Translucent Glass Bottom Navigation Bar
+                                Column(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .navigationBarsPadding()
-                                        .padding(horizontal = 20.dp, vertical = 12.dp),
-                                    contentAlignment = Alignment.Center
+                                        .background(SurfaceWhite.copy(alpha = 0.86f))
                                 ) {
-                                    Surface(
-                                        shape = RoundedCornerShape(32.dp),
-                                        color = SurfaceWhite,
-                                        shadowElevation = 14.dp,
-                                        tonalElevation = 4.dp,
+                                    Box(
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .border(
-                                                1.dp,
-                                                OutlineMist.copy(alpha = 0.85f),
-                                                RoundedCornerShape(32.dp)
-                                            )
+                                            .height(1.dp)
+                                            .background(OutlineMist.copy(alpha = 0.65f))
+                                    )
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .navigationBarsPadding()
+                                            .padding(horizontal = 8.dp, vertical = 6.dp),
+                                        horizontalArrangement = Arrangement.SpaceEvenly,
+                                        verticalAlignment = Alignment.CenterVertically
                                     ) {
-                                        Row(
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .padding(horizontal = 8.dp, vertical = 6.dp),
-                                            horizontalArrangement = Arrangement.SpaceEvenly,
-                                            verticalAlignment = Alignment.CenterVertically
-                                        ) {
-                                            MainTab.entries.forEach { tab ->
-                                                val selected = selectedTab == tab
-                                                Box(
-                                                    modifier = Modifier
-                                                        .weight(1f)
-                                                        .clip(RoundedCornerShape(26.dp))
-                                                        .background(if (selected) SkyMist else SurfaceWhite)
-                                                        .clickable { selectedTab = tab }
-                                                        .padding(vertical = 8.dp, horizontal = 4.dp)
-                                                        .testTag(tab.testTag),
-                                                    contentAlignment = Alignment.Center
+                                        MainTab.entries.forEach { tab ->
+                                            val selected = selectedTab == tab
+                                            Box(
+                                                modifier = Modifier
+                                                    .weight(1f)
+                                                    .clip(RoundedCornerShape(14.dp))
+                                                    .background(
+                                                        if (selected) SkyMist.copy(alpha = 0.72f)
+                                                        else androidx.compose.ui.graphics.Color.Transparent
+                                                    )
+                                                    .clickable { selectedTab = tab }
+                                                    .padding(vertical = 8.dp, horizontal = 4.dp)
+                                                    .testTag(tab.testTag),
+                                                contentAlignment = Alignment.Center
+                                            ) {
+                                                Column(
+                                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                                    verticalArrangement = Arrangement.Center
                                                 ) {
-                                                    Column(
-                                                        horizontalAlignment = Alignment.CenterHorizontally,
-                                                        verticalArrangement = Arrangement.Center
-                                                    ) {
-                                                        Icon(
-                                                            imageVector = tab.icon,
-                                                            contentDescription = tabLabel(tab),
-                                                            tint = if (selected) SapphirePrimary else TextSecondary,
-                                                            modifier = Modifier.size(22.dp)
-                                                        )
-                                                        Spacer(modifier = Modifier.height(2.dp))
-                                                        Text(
-                                                            text = tabLabel(tab),
-                                                            fontSize = 10.sp,
-                                                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                                                            color = if (selected) OceanBlue else TextSecondary,
-                                                            maxLines = 1
-                                                        )
-                                                    }
+                                                    Icon(
+                                                        imageVector = tab.icon,
+                                                        contentDescription = tabLabel(tab),
+                                                        tint = if (selected) SapphirePrimary else TextSecondary,
+                                                        modifier = Modifier.size(22.dp)
+                                                    )
+                                                    Spacer(modifier = Modifier.height(2.dp))
+                                                    Text(
+                                                        text = tabLabel(tab),
+                                                        fontSize = 10.sp,
+                                                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                                        color = if (selected) OceanBlue else TextSecondary,
+                                                        maxLines = 1
+                                                    )
                                                 }
                                             }
                                         }

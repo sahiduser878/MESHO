@@ -1,6 +1,8 @@
 package com.example.ui.screens
 
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -9,15 +11,22 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -28,6 +37,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -41,6 +51,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -53,6 +64,7 @@ import com.example.data.ReferralRecord
 import com.example.data.SupportTicket
 import com.example.data.TaskItem
 import com.example.data.TaskSubmission
+import com.example.data.UserProfile
 import com.example.data.WithdrawalRequest
 import com.example.ui.theme.DangerRose
 import com.example.ui.theme.DangerSoft
@@ -60,6 +72,9 @@ import com.example.ui.theme.GlassCard
 import com.example.ui.theme.GradientPrimaryButton
 import com.example.ui.theme.JetBrainsMono
 import com.example.ui.theme.OceanBlue
+import com.example.ui.theme.OutlineMist
+import com.example.ui.theme.SapphirePrimary
+import com.example.ui.theme.SkyMist
 import com.example.ui.theme.StatusPill
 import com.example.ui.theme.SuccessEmerald
 import com.example.ui.theme.SuccessSoft
@@ -71,9 +86,17 @@ import com.example.ui.theme.WarningSoft
 import com.example.viewmodel.AdminViewModel
 
 @Composable
-fun AdminTasksTab(tasks: List<TaskItem>, busy: Boolean, vm: AdminViewModel) {
-    var showAddDialog by remember { mutableStateOf(false) }
+fun AdminTasksTab(
+    tasks: List<TaskItem>,
+    users: List<UserProfile>,
+    busy: Boolean,
+    vm: AdminViewModel
+) {
+    var showTaskDialog by remember { mutableStateOf(false) }
+    var editingTask by remember { mutableStateOf<TaskItem?>(null) }
     var showBulkDialog by remember { mutableStateOf(false) }
+
+    val usersById = remember(users) { users.associateBy { it.userId } }
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -85,8 +108,11 @@ fun AdminTasksTab(tasks: List<TaskItem>, busy: Boolean, vm: AdminViewModel) {
                 GradientPrimaryButton(
                     text = "Add Task",
                     icon = Icons.Filled.Add,
-                    onClick = { showAddDialog = true },
-                    modifier = Modifier.weight(1f)
+                    onClick = {
+                        editingTask = null
+                        showTaskDialog = true
+                    },
+                    modifier = Modifier.weight(1f).testTag("admin_add_task_button")
                 )
                 OutlinedButton(
                     onClick = { showBulkDialog = true },
@@ -98,12 +124,27 @@ fun AdminTasksTab(tasks: List<TaskItem>, busy: Boolean, vm: AdminViewModel) {
             }
         }
         items(tasks, key = { it.id }) { t ->
+            val targetLabel = if (t.assignmentType == "SPECIFIC" && t.assignedUserId.isNotBlank()) {
+                val u = usersById[t.assignedUserId]
+                "User: ${u?.displayCode ?: t.assignedUserId.take(8)}"
+            } else {
+                "All Users"
+            }
             GlassCard(modifier = Modifier.fillMaxWidth()) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text("${t.taskCode} · ${t.category}", fontFamily = JetBrainsMono, fontSize = 11.sp, color = OceanBlue)
                         Text(t.title, style = MaterialTheme.typography.titleSmall, color = TextPrimary)
-                        Text("${t.rewardPoints} Points · ${t.assignmentType}", style = MaterialTheme.typography.bodySmall, color = TextSecondary)
+                        Text("${t.rewardPoints} Points · $targetLabel", style = MaterialTheme.typography.bodySmall, color = TextSecondary)
+                    }
+                    IconButton(
+                        onClick = {
+                            editingTask = t
+                            showTaskDialog = true
+                        },
+                        modifier = Modifier.testTag("edit_task_${t.taskCode}")
+                    ) {
+                        Icon(Icons.Filled.Edit, contentDescription = "Edit task", tint = OceanBlue)
                     }
                     Switch(
                         checked = t.active,
@@ -117,57 +158,207 @@ fun AdminTasksTab(tasks: List<TaskItem>, busy: Boolean, vm: AdminViewModel) {
         }
     }
 
-    if (showAddDialog) {
-        var title by remember { mutableStateOf("") }
-        var code by remember { mutableStateOf(FormatUtils.generateShortId("LGT")) }
-        var category by remember { mutableStateOf("WEBSITE") }
-        var url by remember { mutableStateOf("https://") }
-        var desc by remember { mutableStateOf("") }
-        var reward by remember { mutableStateOf("15") }
-        var assignUid by remember { mutableStateOf("") }
+    if (showTaskDialog) {
+        val editing = editingTask
+        var title by remember(editing?.id) { mutableStateOf(editing?.title ?: "") }
+        var code by remember(editing?.id) {
+            mutableStateOf(editing?.taskCode?.ifBlank { FormatUtils.generateShortId("LGT") } ?: FormatUtils.generateShortId("LGT"))
+        }
+        var category by remember(editing?.id) { mutableStateOf(editing?.category ?: "WEBSITE") }
+        var url by remember(editing?.id) { mutableStateOf(editing?.url ?: "https://") }
+        var desc by remember(editing?.id) { mutableStateOf(editing?.description ?: "") }
+        var reward by remember(editing?.id) {
+            mutableStateOf((editing?.rewardPoints ?: 50L).toString())
+        }
+        var assignmentType by remember(editing?.id) {
+            mutableStateOf(if (editing?.assignmentType == "SPECIFIC") "SPECIFIC" else "ALL")
+        }
+        var selectedUserId by remember(editing?.id) {
+            mutableStateOf(editing?.assignedUserId ?: "")
+        }
+        var userSearchQuery by remember(editing?.id) { mutableStateOf("") }
+
+        val filteredUsers = remember(users, userSearchQuery) {
+            val q = userSearchQuery.trim().lowercase()
+            if (q.isEmpty()) users else users.filter {
+                it.displayCode.lowercase().contains(q) ||
+                    it.displayName.lowercase().contains(q) ||
+                    it.email.lowercase().contains(q)
+            }
+        }
+
+        val canSave = !busy && title.isNotBlank() &&
+            (assignmentType == "ALL" || selectedUserId.isNotBlank())
 
         AlertDialog(
-            onDismissRequest = { showAddDialog = false },
+            onDismissRequest = {
+                showTaskDialog = false
+                editingTask = null
+            },
             containerColor = SurfaceWhite,
-            title = { Text("Create New Task") },
+            title = { Text(if (editing == null) "Create New Task" else "Edit Task (${editing.taskCode})") },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(value = code, onValueChange = { code = it }, label = { Text("Task ID") }, singleLine = true)
-                    OutlinedTextField(value = title, onValueChange = { title = it }, label = { Text("Task Title") }, singleLine = true)
-                    OutlinedTextField(value = category, onValueChange = { category = it.uppercase() }, label = { Text("Category (WEBSITE / WHATSAPP / PROMO)") }, singleLine = true)
-                    OutlinedTextField(value = url, onValueChange = { url = it }, label = { Text("Website URL (https://...)") }, singleLine = true)
-                    OutlinedTextField(value = desc, onValueChange = { desc = it }, label = { Text("Description / Instructions") }, maxLines = 2)
-                    OutlinedTextField(value = reward, onValueChange = { reward = it.filter { c -> c.isDigit() } }, label = { Text("Reward Points") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), singleLine = true)
-                    OutlinedTextField(value = assignUid, onValueChange = { assignUid = it }, label = { Text("Specific User UID (blank = ALL)") }, singleLine = true)
+                Column(
+                    modifier = Modifier.verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    OutlinedTextField(value = code, onValueChange = { code = it }, label = { Text("Task ID") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(value = title, onValueChange = { title = it }, label = { Text("Task Title") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        listOf("WEBSITE", "WHATSAPP", "PROMO").forEach { cat ->
+                            FilterChip(
+                                selected = category == cat,
+                                onClick = { category = cat },
+                                label = { Text(cat, fontSize = 11.sp, maxLines = 1) },
+                                colors = FilterChipDefaults.filterChipColors(
+                                    selectedContainerColor = OceanBlue,
+                                    selectedLabelColor = SurfaceWhite
+                                )
+                            )
+                        }
+                    }
+                    OutlinedTextField(value = url, onValueChange = { url = it }, label = { Text("Website URL (https://...)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(value = desc, onValueChange = { desc = it }, label = { Text("Description / Instructions") }, maxLines = 2, modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(
+                        value = reward,
+                        onValueChange = { reward = it.filter { c -> c.isDigit() } },
+                        label = { Text("Reward Points (Default 50)") },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+
+                    Text("Assign Task To", style = MaterialTheme.typography.labelLarge, color = TextPrimary)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FilterChip(
+                            selected = assignmentType == "ALL",
+                            onClick = {
+                                assignmentType = "ALL"
+                                selectedUserId = ""
+                            },
+                            label = { Text("All Users", maxLines = 1) },
+                            colors = FilterChipDefaults.filterChipColors(
+                                selectedContainerColor = OceanBlue,
+                                selectedLabelColor = SurfaceWhite
+                            ),
+                            modifier = Modifier.testTag("assign_all_users_chip")
+                        )
+                        FilterChip(
+                            selected = assignmentType == "SPECIFIC",
+                            onClick = { assignmentType = "SPECIFIC" },
+                            label = { Text("Specific User", maxLines = 1) },
+                            colors = FilterChipDefaults.filterChipColors(
+                                selectedContainerColor = OceanBlue,
+                                selectedLabelColor = SurfaceWhite
+                            ),
+                            modifier = Modifier.testTag("assign_specific_user_chip")
+                        )
+                    }
+
+                    if (assignmentType == "SPECIFIC") {
+                        OutlinedTextField(
+                            value = userSearchQuery,
+                            onValueChange = { userSearchQuery = it },
+                            label = { Text("Search user (ID, name, email)") },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(max = 180.dp)
+                                .verticalScroll(rememberScrollState()),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            if (filteredUsers.isEmpty()) {
+                                Text("No matching users found.", style = MaterialTheme.typography.bodySmall, color = TextSecondary)
+                            } else {
+                                filteredUsers.forEach { u ->
+                                    val isSelected = selectedUserId == u.userId
+                                    Surface(
+                                        shape = RoundedCornerShape(10.dp),
+                                        color = if (isSelected) SkyMist else SurfaceWhite,
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .border(
+                                                1.dp,
+                                                if (isSelected) OceanBlue else OutlineMist,
+                                                RoundedCornerShape(10.dp)
+                                            )
+                                            .clickable { selectedUserId = u.userId }
+                                    ) {
+                                        Row(
+                                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            Column(modifier = Modifier.weight(1f)) {
+                                                Text(
+                                                    "${u.displayCode} · ${u.displayName.ifBlank { "Member" }}",
+                                                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                                                    color = if (isSelected) SapphirePrimary else TextPrimary,
+                                                    maxLines = 1
+                                                )
+                                                Text(
+                                                    u.email.ifBlank { u.userId },
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    color = TextSecondary,
+                                                    maxLines = 1
+                                                )
+                                            }
+                                            if (isSelected) {
+                                                Icon(
+                                                    Icons.Filled.CheckCircle,
+                                                    contentDescription = "Selected",
+                                                    tint = OceanBlue,
+                                                    modifier = Modifier.size(18.dp)
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        if (selectedUserId.isBlank()) {
+                            Text("Select a user above to assign this task.", style = MaterialTheme.typography.labelSmall, color = DangerRose)
+                        }
+                    }
                 }
             },
             confirmButton = {
-                TextButton(enabled = !busy && title.isNotBlank(), onClick = {
+                TextButton(enabled = canSave, onClick = {
                     vm.saveTask(
-                        existingId = null,
+                        existingId = editing?.id,
                         taskCode = code,
                         title = title,
                         category = category,
-                        description = desc.ifBlank { "Complete the task and upload screenshot proof." },
+                        description = desc.ifBlank { "Complete the task and upload screenshot proof within 20 minutes." },
                         instructions = desc,
                         url = url,
-                        logoUrl = "",
-                        rewardPoints = reward.toLongOrNull() ?: 15L,
-                        dailyLimit = 100L,
-                        assignmentType = if (assignUid.isBlank()) "ALL" else "SPECIFIC",
-                        assignedUserId = assignUid,
-                        active = true
-                    ) { showAddDialog = false }
-                }) { Text("Save") }
+                        logoUrl = editing?.logoUrl ?: "",
+                        rewardPoints = reward.toLongOrNull() ?: 50L,
+                        dailyLimit = editing?.dailyLimit ?: 100L,
+                        assignmentType = assignmentType,
+                        assignedUserId = if (assignmentType == "SPECIFIC") selectedUserId else "",
+                        active = editing?.active ?: true
+                    ) {
+                        showTaskDialog = false
+                        editingTask = null
+                    }
+                }) { Text(if (editing == null) "Save" else "Update") }
             },
-            dismissButton = { TextButton(onClick = { showAddDialog = false }) { Text("Cancel") } }
+            dismissButton = {
+                TextButton(onClick = {
+                    showTaskDialog = false
+                    editingTask = null
+                }) { Text("Cancel") }
+            }
         )
     }
 
     if (showBulkDialog) {
         var rawLines by remember { mutableStateOf("") }
         var category by remember { mutableStateOf("WEBSITE") }
-        var reward by remember { mutableStateOf("15") }
+        var reward by remember { mutableStateOf("50") }
         AlertDialog(
             onDismissRequest = { showBulkDialog = false },
             containerColor = SurfaceWhite,
@@ -176,13 +367,13 @@ fun AdminTasksTab(tasks: List<TaskItem>, busy: Boolean, vm: AdminViewModel) {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("One per line: Title | https://example.com", style = MaterialTheme.typography.bodySmall, color = TextSecondary)
                     OutlinedTextField(value = category, onValueChange = { category = it.uppercase() }, label = { Text("Category") }, singleLine = true)
-                    OutlinedTextField(value = reward, onValueChange = { reward = it.filter { c -> c.isDigit() } }, label = { Text("Reward Points") }, singleLine = true)
+                    OutlinedTextField(value = reward, onValueChange = { reward = it.filter { c -> c.isDigit() } }, label = { Text("Reward Points (Default 50)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), singleLine = true)
                     OutlinedTextField(value = rawLines, onValueChange = { rawLines = it }, label = { Text("Task Lines") }, minLines = 5)
                 }
             },
             confirmButton = {
                 TextButton(enabled = !busy, onClick = {
-                    vm.bulkAddTasks(rawLines, category, reward.toLongOrNull() ?: 15L) { showBulkDialog = false }
+                    vm.bulkAddTasks(rawLines, category, reward.toLongOrNull() ?: 50L) { showBulkDialog = false }
                 }) { Text("Import") }
             },
             dismissButton = { TextButton(onClick = { showBulkDialog = false }) { Text("Cancel") } }
@@ -202,6 +393,9 @@ fun AdminProofsTab(submissions: List<TaskSubmission>, settings: AppSettings, bus
     ) {
         items(submissions, key = { it.id }) { sub ->
             val bitmap = remember(sub.proofPreviewBase64) { FormatUtils.decodeBase64ToBitmap(sub.proofPreviewBase64) }
+            val (completionTime, cleanNote) = remember(sub.proofNote) {
+                FormatUtils.extractCompletionTimeTag(sub.proofNote)
+            }
             val (bg, fg) = when (sub.status) {
                 "APPROVED" -> SuccessSoft to SuccessEmerald
                 "REJECTED" -> DangerSoft to DangerRose
@@ -219,6 +413,25 @@ fun AdminProofsTab(submissions: List<TaskSubmission>, settings: AppSettings, bus
                     }
                     StatusPill(sub.status, bg, fg)
                 }
+                if (!completionTime.isNullOrBlank()) {
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Surface(shape = RoundedCornerShape(8.dp), color = SkyMist) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Icon(Icons.Filled.Timer, contentDescription = null, tint = SapphirePrimary, modifier = Modifier.size(14.dp))
+                            Text(
+                                text = "Completed in $completionTime",
+                                fontFamily = JetBrainsMono,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = SapphirePrimary
+                            )
+                        }
+                    }
+                }
                 if (bitmap != null) {
                     Spacer(modifier = Modifier.height(10.dp))
                     Image(
@@ -228,9 +441,9 @@ fun AdminProofsTab(submissions: List<TaskSubmission>, settings: AppSettings, bus
                         modifier = Modifier.fillMaxWidth().height(170.dp).clip(RoundedCornerShape(12.dp))
                     )
                 }
-                if (sub.proofNote.isNotBlank()) {
+                if (cleanNote.isNotBlank()) {
                     Spacer(modifier = Modifier.height(6.dp))
-                    Text("Note: ${sub.proofNote}", style = MaterialTheme.typography.bodySmall, color = TextSecondary)
+                    Text("Note: $cleanNote", style = MaterialTheme.typography.bodySmall, color = TextSecondary)
                 }
                 if (sub.status == "PENDING") {
                     Spacer(modifier = Modifier.height(10.dp))
